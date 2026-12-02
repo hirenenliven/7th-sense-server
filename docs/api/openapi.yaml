@@ -631,6 +631,95 @@ components:
           type: string
         value: {}
       type: object
+    dto.DowntimeReportMachine:
+      properties:
+        customerName:
+          type: string
+        downtimeCount:
+          type: integer
+        downtimeReasonSec:
+          type: integer
+        downtimeSec:
+          type: integer
+        holdSec:
+          type: integer
+        idleSec:
+          type: integer
+        machineId:
+          type: integer
+        machineName:
+          type: string
+        offlineSec:
+          type: integer
+        productionSec:
+          type: integer
+      type: object
+    dto.DowntimeReportResponse:
+      properties:
+        days:
+          items:
+            $ref: '#/components/schemas/dto.ReportTimeDay'
+          type: array
+        downtimeReasons:
+          items:
+            $ref: '#/components/schemas/dto.ReportReason'
+          type: array
+        from:
+          type: string
+        idleReasons:
+          items:
+            $ref: '#/components/schemas/dto.ReportReason'
+          type: array
+        longestStops:
+          items:
+            $ref: '#/components/schemas/dto.ReportStop'
+          type: array
+        machineCount:
+          type: integer
+        machines:
+          items:
+            $ref: '#/components/schemas/dto.DowntimeReportMachine'
+          type: array
+        modes:
+          items:
+            $ref: '#/components/schemas/dto.ReportModeTime'
+          type: array
+        serverTime:
+          type: string
+        summary:
+          $ref: '#/components/schemas/dto.DowntimeReportSummary'
+        to:
+          type: string
+      type: object
+    dto.DowntimeReportSummary:
+      properties:
+        averageDowntimeSec:
+          type: integer
+        downtimeCount:
+          type: integer
+        downtimeModeSec:
+          type: integer
+        downtimeReasonSec:
+          type: integer
+        downtimeSec:
+          type: integer
+        holdSec:
+          type: integer
+        idleModeSec:
+          type: integer
+        idleReasonSec:
+          type: integer
+        idleSec:
+          type: integer
+        longestDowntimeSec:
+          type: integer
+        offlineSec:
+          type: integer
+        productionSec:
+          type: integer
+        spanSec:
+          type: integer
+      type: object
     dto.GenerateLicenceKeysRequest:
       properties:
         count:
@@ -1022,6 +1111,35 @@ components:
         licenceKey:
           type: string
       type: object
+    dto.OEEReportResponse:
+      properties:
+        days:
+          items:
+            $ref: '#/components/schemas/dto.ReportOEEDay'
+          type: array
+        from:
+          type: string
+        machineCount:
+          type: integer
+        machines:
+          items:
+            $ref: '#/components/schemas/dto.ReportOEEMachine'
+          type: array
+        programs:
+          items:
+            type: string
+          type: array
+        serverTime:
+          type: string
+        shifts:
+          items:
+            $ref: '#/components/schemas/dto.ReportOEEShift'
+          type: array
+        summary:
+          $ref: '#/components/schemas/dto.ReportOEE'
+        to:
+          type: string
+      type: object
     dto.OEERow:
       properties:
         availability:
@@ -1133,6 +1251,152 @@ components:
         supported:
           type: boolean
       type: object
+    dto.ProductionReportDay:
+      properties:
+        averageCycleSec:
+          type: integer
+        completedCount:
+          type: integer
+        cycleCount:
+          type: integer
+        date:
+          type: string
+        partsMade:
+          type: integer
+        plannedQuantity:
+          type: integer
+        productionSec:
+          type: integer
+        runningCount:
+          type: integer
+        unfinishedCount:
+          type: integer
+      type: object
+    dto.ProductionReportHour:
+      properties:
+        completedCount:
+          type: integer
+        hour:
+          type: integer
+        partsMade:
+          type: integer
+      type: object
+    dto.ProductionReportMachine:
+      properties:
+        averageCycleSec:
+          type: integer
+        completedCount:
+          type: integer
+        customerName:
+          type: string
+        cycleCount:
+          type: integer
+        machineId:
+          type: integer
+        machineName:
+          type: string
+        partsMade:
+          type: integer
+        plannedQuantity:
+          type: integer
+        productionSec:
+          type: integer
+        runningCount:
+          type: integer
+        unfinishedCount:
+          type: integer
+      type: object
+    dto.ProductionReportPart:
+      properties:
+        averageCycleSec:
+          type: integer
+        completedCount:
+          type: integer
+        cycleCount:
+          type: integer
+        machineCount:
+          type: integer
+        partId:
+          type: integer
+        partName:
+          type: string
+        partsMade:
+          type: integer
+        plannedQuantity:
+          type: integer
+        processName:
+          type: string
+        productionSec:
+          type: integer
+        programName:
+          type: string
+        runningCount:
+          type: integer
+        standardCycleSec:
+          type: integer
+        unfinishedCount:
+          type: integer
+      type: object
+    dto.ProductionReportResponse:
+      properties:
+        days:
+          items:
+            $ref: '#/components/schemas/dto.ProductionReportDay'
+          type: array
+        from:
+          type: string
+        hours:
+          items:
+            $ref: '#/components/schemas/dto.ProductionReportHour'
+          type: array
+        machineCount:
+          type: integer
+        machines:
+          items:
+            $ref: '#/components/schemas/dto.ProductionReportMachine'
+          type: array
+        parts:
+          items:
+            $ref: '#/components/schemas/dto.ProductionReportPart'
+          type: array
+        programs:
+          items:
+            type: string
+          type: array
+        serverTime:
+          type: string
+        shifts:
+          items:
+            $ref: '#/components/schemas/dto.ProductionReportShift'
+          type: array
+        summary:
+          $ref: '#/components/schemas/dto.ReportCycleCounts'
+        to:
+          type: string
+      type: object
+    dto.ProductionReportShift:
+      properties:
+        averageCycleSec:
+          type: integer
+        completedCount:
+          type: integer
+        cycleCount:
+          type: integer
+        partsMade:
+          type: integer
+        plannedQuantity:
+          type: integer
+        productionSec:
+          type: integer
+        runningCount:
+          type: integer
+        shiftId:
+          type: integer
+        shiftName:
+          type: string
+        unfinishedCount:
+          type: integer
+      type: object
     dto.ProductionScheduleItemFields:
       properties:
         endTime:
@@ -1164,6 +1428,181 @@ components:
           type: string
         supervisorId:
           description: a supervisor of the customer
+          type: integer
+      type: object
+    dto.ReportCycleCounts:
+      properties:
+        averageCycleSec:
+          type: integer
+        completedCount:
+          type: integer
+        cycleCount:
+          type: integer
+        partsMade:
+          type: integer
+        plannedQuantity:
+          type: integer
+        productionSec:
+          type: integer
+        runningCount:
+          type: integer
+        unfinishedCount:
+          type: integer
+      type: object
+    dto.ReportModeTime:
+      properties:
+        durationSec:
+          type: integer
+        modeId:
+          type: integer
+        modeName:
+          type: string
+      type: object
+    dto.ReportOEE:
+      properties:
+        availability:
+          type: number
+        closedCount:
+          type: integer
+        completedCount:
+          type: integer
+        oee:
+          type: number
+        performance:
+          type: number
+        plannedSec:
+          type: integer
+        quality:
+          type: number
+        runSec:
+          type: integer
+      type: object
+    dto.ReportOEEDay:
+      properties:
+        availability:
+          type: number
+        closedCount:
+          type: integer
+        completedCount:
+          type: integer
+        date:
+          type: string
+        oee:
+          type: number
+        performance:
+          type: number
+        plannedSec:
+          type: integer
+        quality:
+          type: number
+        runSec:
+          type: integer
+      type: object
+    dto.ReportOEEMachine:
+      properties:
+        availability:
+          type: number
+        closedCount:
+          type: integer
+        completedCount:
+          type: integer
+        customerName:
+          type: string
+        machineId:
+          type: integer
+        machineName:
+          type: string
+        oee:
+          type: number
+        performance:
+          type: number
+        plannedSec:
+          type: integer
+        quality:
+          type: number
+        runSec:
+          type: integer
+      type: object
+    dto.ReportOEEShift:
+      properties:
+        availability:
+          type: number
+        closedCount:
+          type: integer
+        completedCount:
+          type: integer
+        customerName:
+          type: string
+        oee:
+          type: number
+        performance:
+          type: number
+        plannedSec:
+          type: integer
+        quality:
+          type: number
+        runSec:
+          type: integer
+        shiftId:
+          type: integer
+        shiftName:
+          type: string
+      type: object
+    dto.ReportReason:
+      properties:
+        count:
+          type: integer
+        durationSec:
+          type: integer
+        machineCount:
+          type: integer
+        reason:
+          type: string
+        reasonCode:
+          type: string
+        reasonId:
+          type: integer
+      type: object
+    dto.ReportStop:
+      properties:
+        customerName:
+          type: string
+        durationSec:
+          type: integer
+        endedAt:
+          type: string
+        machineId:
+          type: integer
+        machineName:
+          type: string
+        modeId:
+          type: integer
+        modeName:
+          type: string
+        periodId:
+          type: integer
+        reasons:
+          items:
+            type: string
+          type: array
+        startedAt:
+          type: string
+      type: object
+    dto.ReportTimeDay:
+      properties:
+        date:
+          type: string
+        downtimeCount:
+          type: integer
+        downtimeSec:
+          type: integer
+        holdSec:
+          type: integer
+        idleSec:
+          type: integer
+        offlineSec:
+          type: integer
+        productionSec:
           type: integer
       type: object
     dto.RevokeSessionsResponse:
@@ -11705,6 +12144,333 @@ paths:
       summary: Get virtual screen
       tags:
         - Productivity
+  /v1/reports/downtime:
+    get:
+      description: |-
+        GetDowntimeReport handles GET /api/v1/reports/downtime?userId=&machineIds=1,2&from=&to=&shiftIds=: the time of the machines per mode group (production, hold, idle, downtime, offline = also unrecorded time) per day and per machine, per mode, the downtime periods (count, average, longest), the downtime and idle reasons users gave (with the Downtime / Idle mode time left without a reason) and the 10 longest downtime periods, over the days (or the shifts picked) up to now. No machineIds = every active machine the user may read (of userId's customer for the superadmin).
+
+        Used by pages: Downtime Report
+      operationId: getDowntimeReport
+      parameters:
+        - description: Customer id (superadmin; others only their own company)
+          in: query
+          name: userId
+          schema:
+            type: integer
+        - description: Machine ids, comma separated (none = every active machine)
+          in: query
+          name: machineIds
+          schema:
+            type: string
+        - description: First day YYYY-MM-DD (default to)
+          in: query
+          name: from
+          schema:
+            type: string
+        - description: Last day YYYY-MM-DD (default today); at most 31 days
+          in: query
+          name: to
+          schema:
+            type: string
+        - description: Shift ids, comma separated (none = whole day)
+          in: query
+          name: shiftIds
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                message: success
+                statusCode: 200
+                success: true
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/response.Envelope'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/dto.DowntimeReportResponse'
+                    type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              example:
+                message: Validation error
+                statusCode: 400
+                success: false
+              schema:
+                $ref: '#/components/schemas/response.Envelope'
+          description: Validation error
+        "401":
+          content:
+            application/json:
+              example:
+                message: Not logged in
+                statusCode: 401
+                success: false
+              schema:
+                $ref: '#/components/schemas/response.Envelope'
+          description: Not logged in
+        "403":
+          content:
+            application/json:
+              example:
+                message: Another company
+                statusCode: 403
+                success: false
+              schema:
+                $ref: '#/components/schemas/response.Envelope'
+          description: Another company
+        "404":
+          content:
+            application/json:
+              example:
+                message: Machine not found
+                statusCode: 404
+                success: false
+              schema:
+                $ref: '#/components/schemas/response.Envelope'
+          description: Machine not found
+        "500":
+          content:
+            application/json:
+              example:
+                message: Server error
+                statusCode: 500
+                success: false
+              schema:
+                $ref: '#/components/schemas/response.Envelope'
+          description: Server error
+      security:
+        - cookieAuth: []
+      summary: Get downtime report
+      tags:
+        - Reports
+  /v1/reports/oee:
+    get:
+      description: |-
+        GetOEEReport handles GET /api/v1/reports/oee?userId=&machineIds=1,2&from=&to=&shiftIds=&program=&schedule=with: availability, performance, quality and OEE of the machines together (weighted by their planned / run time and closed cycles, the /productivity/oee rules), per day, per machine and per shift (the shifts picked, else every active shift of the machines' customers). No machineIds = every active machine the user may read (of userId's customer for the superadmin).
+
+        Used by pages: OEE Report
+      operationId: getOeeReport
+      parameters:
+        - description: Customer id (superadmin; others only their own company)
+          in: query
+          name: userId
+          schema:
+            type: integer
+        - description: Machine ids, comma separated (none = every active machine)
+          in: query
+          name: machineIds
+          schema:
+            type: string
+        - description: First day YYYY-MM-DD (default to)
+          in: query
+          name: from
+          schema:
+            type: string
+        - description: Last day YYYY-MM-DD (default today); at most 31 days
+          in: query
+          name: to
+          schema:
+            type: string
+        - description: Shift ids, comma separated (none = whole day)
+          in: query
+          name: shiftIds
+          schema:
+            type: string
+        - description: Program name (empty = all)
+          in: query
+          name: program
+          schema:
+            type: string
+        - description: with = only the scheduled shift time
+          in: query
+          name: schedule
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                message: success
+                statusCode: 200
+                success: true
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/response.Envelope'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/dto.OEEReportResponse'
+                    type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              example:
+                message: Validation error
+                statusCode: 400
+                success: false
+              schema:
+                $ref: '#/components/schemas/response.Envelope'
+          description: Validation error
+        "401":
+          content:
+            application/json:
+              example:
+                message: Not logged in
+                statusCode: 401
+                success: false
+              schema:
+                $ref: '#/components/schemas/response.Envelope'
+          description: Not logged in
+        "403":
+          content:
+            application/json:
+              example:
+                message: Another company
+                statusCode: 403
+                success: false
+              schema:
+                $ref: '#/components/schemas/response.Envelope'
+          description: Another company
+        "404":
+          content:
+            application/json:
+              example:
+                message: Machine not found
+                statusCode: 404
+                success: false
+              schema:
+                $ref: '#/components/schemas/response.Envelope'
+          description: Machine not found
+        "500":
+          content:
+            application/json:
+              example:
+                message: Server error
+                statusCode: 500
+                success: false
+              schema:
+                $ref: '#/components/schemas/response.Envelope'
+          description: Server error
+      security:
+        - cookieAuth: []
+      summary: Get OEE report
+      tags:
+        - Reports
+  /v1/reports/production:
+    get:
+      description: |-
+        GetProductionReport handles GET /api/v1/reports/production?userId=&machineIds=1,2&from=&to=&shiftIds=&program=: the cycles (started in the days or shifts picked; completed, unfinished, running), parts counted (ProgramPartCount) and average cycle time of the machines together, per day (with the quantity the active production schedules plan), per hour of the day (completed cycles by end hour), per machine, per part process (cycles without a part per program) and per shift the cycle was matched to. No machineIds = every active machine the user may read (of userId's customer for the superadmin).
+
+        Used by pages: Production Report
+      operationId: getProductionReport
+      parameters:
+        - description: Customer id (superadmin; others only their own company)
+          in: query
+          name: userId
+          schema:
+            type: integer
+        - description: Machine ids, comma separated (none = every active machine)
+          in: query
+          name: machineIds
+          schema:
+            type: string
+        - description: First day YYYY-MM-DD (default to)
+          in: query
+          name: from
+          schema:
+            type: string
+        - description: Last day YYYY-MM-DD (default today); at most 31 days
+          in: query
+          name: to
+          schema:
+            type: string
+        - description: Shift ids, comma separated (none = whole day)
+          in: query
+          name: shiftIds
+          schema:
+            type: string
+        - description: Program name (empty = all)
+          in: query
+          name: program
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                message: success
+                statusCode: 200
+                success: true
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/response.Envelope'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/dto.ProductionReportResponse'
+                    type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              example:
+                message: Validation error
+                statusCode: 400
+                success: false
+              schema:
+                $ref: '#/components/schemas/response.Envelope'
+          description: Validation error
+        "401":
+          content:
+            application/json:
+              example:
+                message: Not logged in
+                statusCode: 401
+                success: false
+              schema:
+                $ref: '#/components/schemas/response.Envelope'
+          description: Not logged in
+        "403":
+          content:
+            application/json:
+              example:
+                message: Another company
+                statusCode: 403
+                success: false
+              schema:
+                $ref: '#/components/schemas/response.Envelope'
+          description: Another company
+        "404":
+          content:
+            application/json:
+              example:
+                message: Machine not found
+                statusCode: 404
+                success: false
+              schema:
+                $ref: '#/components/schemas/response.Envelope'
+          description: Machine not found
+        "500":
+          content:
+            application/json:
+              example:
+                message: Server error
+                statusCode: 500
+                success: false
+              schema:
+                $ref: '#/components/schemas/response.Envelope'
+          description: Server error
+      security:
+        - cookieAuth: []
+      summary: Get production report
+      tags:
+        - Reports
   /v1/roles:
     get:
       description: |-
@@ -15310,6 +16076,7 @@ tags:
   - name: Production schedules
   - name: Productivity
   - name: Reasons
+  - name: Reports
   - name: Sessions
   - name: Shifts
   - name: Users

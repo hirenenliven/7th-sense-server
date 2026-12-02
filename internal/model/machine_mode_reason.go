@@ -37,3 +37,17 @@ type MachineModeReason struct {
 	CreatedAt  time.Time  `db:"created_at" json:"createdAt"`
 	UpdatedAt  time.Time  `db:"updated_at" json:"updatedAt"`
 }
+
+// ReasonSpan is one reason row of a machine within a report's range (GET /reports/downtime): the
+// machine its period belongs to, the reason type (downtime / idle), the master reason and the
+// time it covers (not clipped; the service clips it to the report's windows).
+type ReasonSpan struct {
+	MachineID  int64     `db:"machine_id"`
+	PeriodID   int64     `db:"period_id"`
+	ReasonType string    `db:"reason_type"`
+	ReasonID   int64     `db:"reason_id"`
+	ReasonCode string    `db:"reason_code"`
+	Reason     string    `db:"reason"`
+	StartedAt  time.Time `db:"started_at"`
+	EndedAt    time.Time `db:"ended_at"`
+}

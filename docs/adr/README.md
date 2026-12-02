@@ -34,5 +34,8 @@ Server (backend) decisions, one file each (Michael Nygard template). Never edit 
 | 0028 | [Telemetry queue tuning settings come from the environment](0028-telemetry-queue-settings-from-env.md) | Proposed | 2026-11-25 |
 | 0029 | [Telemetry queue batches are stored with COPY](0029-telemetry-batch-copy.md) | Proposed | 2026-11-25 |
 | 0030 | [Telemetry queue messages are gzip-compressed](0030-gzip-telemetry-queue-messages.md) | Proposed | 2026-11-26 |
+| 0031 | [Deployment in Windows containers on Docker Desktop](0031-windows-container-deployment.md) | Superseded by 0032 | 2026-12-01 |
+| 0032 | [Database, queue and web front in Linux containers, server native on Windows](0032-linux-containers-with-native-server.md) | Proposed | 2026-12-01 |
+| 0033 | [Report endpoints computed in Go with the dashboard rules](0033-report-endpoints.md) | Proposed | 2026-12-02 |
 
 New ADR: copy the newest file, take the next number, status "Proposed" until agreed, then "Accepted"; add a row here.

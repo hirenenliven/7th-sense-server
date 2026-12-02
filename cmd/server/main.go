@@ -140,6 +140,9 @@ func run() error {
 		defer liveHandler.Close()
 		slog.Info("live data at /api/v1/socket.io/")
 	}
+	dashboardService := service.NewDashboardService(machineService, telemetryService, cycleService,
+		repository.NewShiftRepository(dbPool), repository.NewProductionScheduleRepository(dbPool),
+		repository.NewMachineHealthRepository(dbPool))
 	router := routes.New(routes.Handlers{
 		APIDocs:      apiDocs,
 		Auth:         authHandler,
@@ -184,9 +187,9 @@ func run() error {
 		Role:           handler.NewRoleHandler(roleService),
 		Health:         handler.NewHealthHandler(healthService, cycleService),
 		MachineCycle:   handler.NewMachineCycleHandler(cycleService),
-		Dashboard: handler.NewDashboardHandler(service.NewDashboardService(machineService, telemetryService,
-			cycleService, repository.NewShiftRepository(dbPool), repository.NewProductionScheduleRepository(dbPool),
-			repository.NewMachineHealthRepository(dbPool))),
+		Dashboard:      handler.NewDashboardHandler(dashboardService),
+		Report: handler.NewReportHandler(service.NewReportService(dashboardService,
+			repository.NewMachineModeReasonRepository(dbPool))),
 		MaintenanceTask: handler.NewMaintenanceTaskHandler(maintenanceTaskService),
 		OperatorTask:    handler.NewOperatorTaskHandler(operatorTaskService),
 		MachineAccuracy: handler.NewMachineAccuracyHandler(machineAccuracyService),

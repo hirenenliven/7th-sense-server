@@ -1,0 +1,13 @@
+# Kept out of the Docker build context (Dockerfile). Lib/ is NOT listed: the image needs the CNC DLLs.
+.git
+.env
+*.exe
+__debug_bin*
+bin/
+tmp/
+logs/
+uploads/
+graphify-out/
+*.pem
+*.der
+migrations/7th-sense-backup.sql.sql

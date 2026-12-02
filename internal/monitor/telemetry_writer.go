@@ -229,6 +229,7 @@ func EncodeReading(reading model.TelemetryReading) ([]byte, error) {
 	var body bytes.Buffer
 	writer := gzipWriters.Get().(*gzip.Writer)
 	defer gzipWriters.Put(writer)
+
 	writer.Reset(&body)
 	if err := json.NewEncoder(writer).Encode(reading); err != nil {
 		return nil, fmt.Errorf("encode reading: %w", err)

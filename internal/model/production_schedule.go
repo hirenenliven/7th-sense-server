@@ -90,3 +90,11 @@ type OperatorJob struct {
 	ProcessName  string `db:"process_name" json:"processName"`
 	ProgramName  string `db:"program_name" json:"programName"`
 }
+
+// MachineDayQuantity is the quantity the active schedules plan for one machine on one day
+// (YYYY-MM-DD), for GET /reports/production.
+type MachineDayQuantity struct {
+	MachineID    int64  `db:"machine_id"`
+	ScheduleDate string `db:"schedule_date"`
+	Quantity     int    `db:"quantity"`
+}

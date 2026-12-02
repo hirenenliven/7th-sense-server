@@ -84,6 +84,34 @@ func (reasonRepository *MachineModeReasonRepository) FindAllByPeriod(ctx context
 	return reasons, nil
 }
 
+// FindSpansBetween returns the reasons of machineIDs' periods that cover any time between from
+// and to, with the machine and the master reason (deleted masters keep their text), in time order.
+func (reasonRepository *MachineModeReasonRepository) FindSpansBetween(ctx context.Context, machineIDs []int64, from, to time.Time) ([]model.ReasonSpan, error) {
+	query := `SELECT l.machine_id::bigint AS machine_id, r.mode_log_id AS period_id,
+			CASE WHEN r.downtime_reason_id IS NOT NULL THEN 'downtime' ELSE 'idle' END AS reason_type,
+			COALESCE(r.downtime_reason_id, r.idle_reason_id)::bigint AS reason_id,
+			COALESCE(d.reason_code, i.reason_code, '') AS reason_code,
+			COALESCE(d.reason, i.reason, '') AS reason,
+			r.started_at, r.ended_at
+		FROM machine_mode_reasons r
+		JOIN machine_mode_log l ON l.id = r.mode_log_id
+		LEFT JOIN downtime_reasons d ON d.id = r.downtime_reason_id
+		LEFT JOIN idle_reasons i ON i.id = r.idle_reason_id
+		WHERE r.is_deleted = false AND l.machine_id = ANY($1::bigint[])
+		  AND r.started_at < $3 AND r.ended_at > $2
+		ORDER BY r.started_at, r.id`
+
+	rows, err := db.Execute(ctx, reasonRepository.database, query, machineIDs, from, to)
+	if err != nil {
+		return nil, fmt.Errorf("find mode reason spans: %w", err)
+	}
+	spans, err := pgx.CollectRows(rows, pgx.RowToStructByName[model.ReasonSpan])
+	if err != nil {
+		return nil, fmt.Errorf("find mode reason spans: %w", err)
+	}
+	return spans, nil
+}
+
 // FindByID returns the reason row, or ErrNotFound.
 func (reasonRepository *MachineModeReasonRepository) FindByID(ctx context.Context, id int64) (model.MachineModeReason, error) {
 	query := machineModeReasonSelect + `

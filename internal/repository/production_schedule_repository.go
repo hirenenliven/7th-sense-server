@@ -201,6 +201,32 @@ func (scheduleRepository *ProductionScheduleRepository) SumMachineQuantities(ctx
 	return quantities, nil
 }
 
+// SumMachineDayQuantities returns the quantity the active schedules plan for each of machineIDs
+// on each day fromDay … toDay (YYYY-MM-DD, both included) in shiftIDs (none = every shift), one
+// row per machine and day with jobs.
+func (scheduleRepository *ProductionScheduleRepository) SumMachineDayQuantities(ctx context.Context, machineIDs []int64, fromDay, toDay string, shiftIDs []int64) ([]model.MachineDayQuantity, error) {
+	query := `SELECT ps.machine_id, to_char(psi.schedule_date, 'YYYY-MM-DD') AS schedule_date, SUM(psi.quantity)::int AS quantity
+		FROM production_schedule_items psi
+		JOIN production_schedules ps ON ps.id = psi.schedule_id AND ps.is_deleted = false AND ps.status = 'active'
+		WHERE psi.is_deleted = false AND psi.schedule_date BETWEEN $2::date AND $3::date
+		  AND ps.machine_id = ANY($1::bigint[])
+		  AND (cardinality($4::bigint[]) = 0 OR psi.shift_id = ANY($4::bigint[]))
+		GROUP BY ps.machine_id, psi.schedule_date`
+
+	if shiftIDs == nil {
+		shiftIDs = []int64{}
+	}
+	rows, err := db.Execute(ctx, scheduleRepository.database, query, machineIDs, fromDay, toDay, shiftIDs)
+	if err != nil {
+		return nil, fmt.Errorf("sum machine day quantities: %w", err)
+	}
+	quantities, err := pgx.CollectRows(rows, pgx.RowToStructByName[model.MachineDayQuantity])
+	if err != nil {
+		return nil, fmt.Errorf("sum machine day quantities: %w", err)
+	}
+	return quantities, nil
+}
+
 // CountCompanyMembers returns how many of ids are members of customer companyID with role.
 func (scheduleRepository *ProductionScheduleRepository) CountCompanyMembers(ctx context.Context, companyID int64, role string, ids []int64) (int, error) {
 	query := `SELECT COUNT(*) FROM users u

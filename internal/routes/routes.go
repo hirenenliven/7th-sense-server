@@ -56,6 +56,8 @@ type Handlers struct {
 	MachineCycle *handler.MachineCycleHandler
 	// Dashboard serves the page-wise charts /productivity/... and /machine-health/...
 	Dashboard *handler.DashboardHandler
+	// Report serves the Reports pages /reports/oee, /reports/downtime and /reports/production
+	Report *handler.ReportHandler
 	// Session serves /sessions (own sessions) and /admin/.../sessions (superadmin)
 	Session *handler.SessionHandler
 	// MaintenanceTask / OperatorTask serve /maintenance-tasks and /operator-tasks (superadmin writes)
@@ -212,6 +214,9 @@ func registerV1Routes(router *http.ServeMux, handlers Handlers) {
 	}
 	if handlers.Dashboard != nil {
 		registerDashboardRoutes(router, v1Prefix, handlers.Dashboard)
+	}
+	if handlers.Report != nil {
+		registerReportRoutes(router, v1Prefix, handlers.Report)
 	}
 	if handlers.Session != nil {
 		registerSessionRoutes(router, v1Prefix, handlers.Session)
