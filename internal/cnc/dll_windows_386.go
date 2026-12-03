@@ -235,6 +235,10 @@ func (driver *dllDriver) connectMachine(machine model.MonitoredMachine) (*Connec
 func (driver *dllDriver) callCNCConnect(machine model.MonitoredMachine, callbackSlot *slot) (int, error) {
 	engine := *machine.CNCEngine
 	if engine == model.EngineSiemens {
+		// Without a login the DLL only prints "no credentials" to the console and never connects.
+		if machine.Username == "" || machine.Password == "" {
+			return 0, ErrNoSiemensLogin
+		}
 		driver.siemensMu.Lock()
 		defer driver.siemensMu.Unlock()
 		os.Setenv("SIEMENS_USER", machine.Username)

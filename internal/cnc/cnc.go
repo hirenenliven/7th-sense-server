@@ -22,6 +22,8 @@ var (
 	ErrNoFreeSlot = errors.New("cnc: no free callback slot")
 	// ErrNoEngine is returned by Connect when the machine's controller has no cnc_engine.
 	ErrNoEngine = errors.New("cnc: the machine's controller has no cnc_engine")
+	// ErrNoSiemensLogin is returned by Connect when a Siemens machine has no username or password.
+	ErrNoSiemensLogin = errors.New("cnc: Siemens machine has no username or password; set them on the machine")
 )
 
 // SourceSnapshot is the only variable source the current DLL can read: a field of its

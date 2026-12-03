@@ -1326,9 +1326,9 @@
     "semantic_hash": ""
   },
   "internal/cnc/dll_windows_386.go": {
-    "mtime": 1796211886.5111575,
-    "seen": 1796212197.9724357,
-    "ast_hash": "0f2655aff32b4cf18c26e3080c30daa6",
+    "mtime": 1796214291.7558773,
+    "seen": 1796270624.7881017,
+    "ast_hash": "426c97b03844b840afd481e46eeea148",
     "semantic_hash": ""
   },
   "internal/cnc/dll_windows_386_test.go": {

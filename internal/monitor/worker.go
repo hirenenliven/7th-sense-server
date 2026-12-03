@@ -171,9 +171,10 @@ func (machineWorker *worker) runConnectionLoop(ctx context.Context) {
 			if ctx.Err() != nil {
 				return
 			}
-			// Every callback slot taken is a configuration problem (CNC_SLOTS), not a machine fault.
+			// Every callback slot taken (CNC_SLOTS) or a missing Siemens login is a configuration
+			// problem, not a machine fault.
 			eventType := model.EventConnectFailed
-			if errors.Is(err, cnc.ErrNoFreeSlot) {
+			if errors.Is(err, cnc.ErrNoFreeSlot) || errors.Is(err, cnc.ErrNoSiemensLogin) {
 				eventType = model.EventConfigError
 			}
 			machineWorker.recordEvent(eventType, &id, err.Error())
