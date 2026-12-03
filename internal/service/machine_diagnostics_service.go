@@ -12,7 +12,7 @@ import (
 	"7th-sense-server/internal/dto"
 	"7th-sense-server/internal/live"
 	"7th-sense-server/internal/model"
-	"7th-sense-server/internal/opcua"
+	"7th-sense-server/internal/plc"
 	"7th-sense-server/internal/repository"
 	"7th-sense-server/internal/response"
 )
@@ -45,15 +45,15 @@ type MachineDiagnosticsService struct {
 	telemetryService      *MachineTelemetryService
 	hub                   *live.Hub // nil when LIVE_ENABLED is off
 	cncConfig             config.CNCConfig
-	architecture          string             // this build's GOARCH
-	plcBoard              *opcua.StatusBoard // the PLC workers' status; nil when PLC_ENABLED is off
+	architecture          string           // this build's GOARCH
+	plcBoard              *plc.StatusBoard // the PLC workers' status; nil when PLC_ENABLED is off
 }
 
 // NewMachineDiagnosticsService creates a MachineDiagnosticsService; architecture is this build's
 // GOARCH, plcBoard what the PLC workers report (nil = PLC reading off).
 func NewMachineDiagnosticsService(diagnosticsRepository *repository.MachineDiagnosticsRepository, machineService *MachineService,
 	telemetryService *MachineTelemetryService, hub *live.Hub, cncConfig config.CNCConfig, architecture string,
-	plcBoard *opcua.StatusBoard) *MachineDiagnosticsService {
+	plcBoard *plc.StatusBoard) *MachineDiagnosticsService {
 	return &MachineDiagnosticsService{diagnosticsRepository: diagnosticsRepository, machineService: machineService,
 		telemetryService: telemetryService, hub: hub, cncConfig: cncConfig, architecture: architecture, plcBoard: plcBoard}
 }
@@ -419,11 +419,11 @@ func variableUnreadableReason(engine *int, variable model.DiagnosticVariable) st
 	case engine == nil:
 		return "The machine's controller has no CNC engine."
 	case variable.Address == "" && variable.KnownSources != "":
-		return fmt.Sprintf("Only has a %s address: PLC variables are read over OPC UA from Siemens controllers only (PLC_ENABLED).", variable.KnownSources)
+		return fmt.Sprintf("Only has a %s address: PLC variables are read from Fanuc and Siemens controllers only (PLC_ENABLED).", variable.KnownSources)
 	case variable.Address == "":
 		return "No address for this controller type."
 	case variable.Source != cnc.SourceSnapshot:
-		return fmt.Sprintf("Set to read from %s: PLC variables are read over OPC UA from Siemens controllers only (PLC_ENABLED).", variable.Source)
+		return fmt.Sprintf("Set to read from %s: PLC variables are read from Fanuc and Siemens controllers only (PLC_ENABLED).", variable.Source)
 	case !isSnapshotField:
 		return fmt.Sprintf("The DLL snapshot has no field %q.", variable.Address)
 	}

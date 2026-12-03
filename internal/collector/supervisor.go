@@ -2,9 +2,9 @@
 // connects the machines and starts storing their data; there is no other process or service.
 // No DLL code and no SQL here.
 //
-// The CNC DLL is 32-bit, so the server must be built with GOARCH=386 to collect snapshot data (Air
-// does this, see .air.toml, run.ps1 and build.ps1). The PLC reader (OPC UA, gopcua) is pure Go and
-// runs in any build (PLC_ENABLED).
+// The CNC DLL is 32-bit, so the server must be built with GOARCH=386 to collect data (Air does
+// this, see .air.toml, run.ps1 and build.ps1). Both collectors read through the DLL: the CNC
+// collector its snapshot, the PLC reader the PLC variables it subscribes with ReadAnyBitData / SiemensReadAnyBit (PLC_ENABLED).
 package collector
 
 import (
@@ -16,13 +16,12 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"7th-sense-server/internal/cert"
 	"7th-sense-server/internal/cnc"
 	"7th-sense-server/internal/config"
 	"7th-sense-server/internal/db"
 	"7th-sense-server/internal/live"
 	"7th-sense-server/internal/monitor"
-	"7th-sense-server/internal/opcua"
+	"7th-sense-server/internal/plc"
 	"7th-sense-server/internal/repository"
 	"7th-sense-server/internal/service"
 )
@@ -92,18 +91,27 @@ func (supervisor *Supervisor) openWriterPool() *pgxpool.Pool {
 	return writerPool
 }
 
-// StartCNCDataCollection loads the CNC DLL and starts the collector in a background goroutine,
-// then returns at once. If the build is not 32-bit or the DLL is missing, the error is logged and
-// the API keeps running without collection.
-func (supervisor *Supervisor) StartCNCDataCollection() error {
+// LoadCNCDriver loads the CNC DLL once for the whole server: the CNC collector connects machines
+// through it, the PLC reader and the PLC node test subscribe variables with it. It returns nil, after
+// logging why, when the build is not 32-bit or the DLL is missing; the API then runs without them.
+func LoadCNCDriver(cncConfig config.CNCConfig) *cnc.Driver {
 	// DATA_COLLECTION_STEP_3: Load the CNC DLL and register its callback slots (one per machine).
-	driver, err := cnc.LoadDriver(supervisor.config)
+	driver, err := cnc.LoadDriver(cncConfig)
 	if err != nil {
 		if errors.Is(err, cnc.ErrNotSupported) {
 			slog.Warn("cnc data collection skipped: not a 32-bit build (build with GOARCH=386 for CNC collection)")
 			return nil
 		}
 		slog.Error("cnc data collection not started: cnc dll unavailable", "error", err)
+		return nil
+	}
+	return driver
+}
+
+// StartCNCDataCollection starts the collector on driver in a background goroutine, then returns at
+// once. Without a driver (LoadCNCDriver failed) the API keeps running without collection.
+func (supervisor *Supervisor) StartCNCDataCollection(driver *cnc.Driver) error {
+	if driver == nil {
 		return nil
 	}
 
@@ -123,18 +131,21 @@ func (supervisor *Supervisor) StartCNCDataCollection() error {
 	return nil
 }
 
-// StartPLCDataCollection starts the PLC collector in a background goroutine when PLC_ENABLED:
-// every active Siemens machine is connected over OPC UA and its PLC variables are read. board
-// receives each machine's connection status (the diagnostics read it); certificate is presented
-// to controllers that need Basic256Sha256.
-func (supervisor *Supervisor) StartPLCDataCollection(board *opcua.StatusBoard, certificate cert.Paths) {
+// StartPLCDataCollection starts the PLC collector in a background goroutine when PLC_ENABLED and
+// the DLL is loaded: the PLC variables of every active Fanuc and Siemens machine are subscribed through
+// driver's ReadAnyBitData / SiemensReadAnyBit. board receives each machine's reader status (the diagnostics read it).
+func (supervisor *Supervisor) StartPLCDataCollection(board *plc.StatusBoard, driver *cnc.Driver) {
 	if !supervisor.config.PLC.Enabled {
 		slog.Info("plc data collection off (PLC_ENABLED=false)")
 		return
 	}
+	if driver == nil {
+		slog.Warn("plc data collection not started: the CNC DLL is not loaded")
+		return
+	}
 	telemetryService := service.NewMachineTelemetryService(supervisor.dbPool,
 		repository.NewMachineTelemetryRepository(supervisor.dbPool))
-	collector := monitor.NewPlcCollector(supervisor.config, telemetryService, supervisor.hub, supervisor.telemetryQueue, board, certificate)
+	collector := monitor.NewPlcCollector(supervisor.config, telemetryService, supervisor.hub, supervisor.telemetryQueue, board, driver)
 	supervisor.wg.Add(1)
 	go func() {
 		defer supervisor.wg.Done()

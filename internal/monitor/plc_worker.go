@@ -5,38 +5,40 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
+	"7th-sense-server/internal/cnc"
 	"7th-sense-server/internal/live"
 	"7th-sense-server/internal/model"
-	"7th-sense-server/internal/opcua"
+	"7th-sense-server/internal/plc"
 	"7th-sense-server/internal/service"
 )
 
-const (
-	// plcRetryMax is the longest wait between two connects of a machine that does not answer.
-	plcRetryMax = 5 * time.Minute
-	// plcMaxPublishErrors: this many publish errors in a row (no change in between) mean the
-	// subscription is dead even though the channel looks open, so the worker reconnects.
-	plcMaxPublishErrors = 3
-	// plcCloseTimeout bounds closing a session (the controller may be gone).
-	plcCloseTimeout = 3 * time.Second
-	// plcDefaultPollInterval is used when PLC_POLL_INTERVAL_MS is not positive.
-	plcDefaultPollInterval = time.Second
-)
+// plcRetryMax is the longest wait between two subscribes of a machine the DLL refused.
+const plcRetryMax = 5 * time.Minute
 
 // errPlcReload ends a collection to subscribe again with new variables or machine details.
 var errPlcReload = errors.New("plc variables reloaded")
 
-// plcWorker reads one machine's PLC variables over OPC UA: connect, subscribe to every PLC node
-// id, then for each published change hand it to the live hub first and store it like the CNC
-// worker stores snapshot values (machine_variable_values every value, machine_telementry only a
-// changed number; text is published, not stored), through the telemetry queue when it is on. Nodes the controller has no room to monitor
-// (BadTooManyMonitoredItems) are read every PLC_POLL_INTERVAL_MS instead and handled like
-// changes. It reconnects with backoff when the controller cannot be reached, the connection is
-// lost, or the health read fails.
+// plcRead is one value the DLL sent for a variable: the value when status is "", else why not.
+type plcRead struct {
+	variableID int
+	value      cnc.Value
+	isText     bool
+	status     string
+}
+
+// plcWorker reads one Fanuc or Siemens machine's PLC variables through the CNC DLL's ReadAnyBitData / SiemensReadAnyBit (ADR 0034):
+// it subscribes every active PLC variable (code + node id) in one call, and the DLL then sends each
+// value first and on every change; nothing is polled. Each value goes to the live hub first, then
+// is stored like the CNC worker stores snapshot values (machine_variable_values every value,
+// machine_telementry only a changed number; text is published, not stored), through the telemetry
+// queue when it is on. A subscribe the DLL refuses is tried again with backoff; reaching the
+// controller after that is the DLL's job.
 type plcWorker struct {
 	collector *PlcCollector
 	cancel    context.CancelFunc
@@ -49,10 +51,15 @@ type plcWorker struct {
 	pendingMachine *model.MonitoredMachine
 
 	// The rest belongs to the worker goroutine.
-	machine   model.MonitoredMachine
-	variables map[uint32]model.VariableConfig // by subscription handle (= variable id)
-	stored    map[int]float64                 // last number in machine_variable_values, by variable id
-	polled    map[uint32]opcua.Change         // last value read of each node read instead of monitored
+	machine    model.MonitoredMachine
+	variables  map[int]model.VariableConfig    // by variable id
+	byCode     map[string]model.VariableConfig // the same, by code (the label the DLL sends back)
+	stored     map[int]float64                 // last number in machine_variable_values, by variable id
+	lastReads  map[int]plcRead                 // last value of each variable, by variable id
+	hubCodes   string                          // the codes last told to the hub, joined
+	connected  bool                            // the last word from the DLL was a good value
+	failedWith string                          // the failure the status shows now ("" = none)
+	dllErrors  int64                           // onError calls already handled
 }
 
 func newPlcWorker(collector *PlcCollector, machine model.MonitoredMachine, cancel context.CancelFunc) *plcWorker {
@@ -90,17 +97,17 @@ func (plcWorker *plcWorker) applyPendingMachineUpdate() {
 // until ctx is cancelled.
 func (plcWorker *plcWorker) run(ctx context.Context) {
 	retry := backoff{max: plcRetryMax}
-	plcWorker.setStatus(ctx, func(status *opcua.MachineStatus) {
-		status.State = opcua.StateConnecting
-		status.Endpoint = opcua.Endpoint(plcWorker.machine.LiveIP, plcWorker.machine.Port)
+	plcWorker.setStatus(ctx, func(status *plc.MachineStatus) {
+		status.State = plc.StateConnecting
+		status.Endpoint = plc.Endpoint(plcWorker.machine.CNCEngine, plcWorker.machine.LiveIP, plcWorker.machine.Port)
 		status.SecurityMode = plcWorker.machine.SecurityMode
 	})
 	for ctx.Err() == nil {
 		plcWorker.applyPendingMachineUpdate()
 		count, err := plcWorker.loadVariables(ctx)
 		if err == nil && count == 0 {
-			plcWorker.setStatus(ctx, func(status *opcua.MachineStatus) {
-				status.State, status.ConnectedSince = opcua.StateNoVariables, nil
+			plcWorker.setStatus(ctx, func(status *plc.MachineStatus) {
+				status.State, status.ConnectedSince = plc.StateNoVariables, nil
 			})
 			plcWorker.log(slog.LevelInfo, "plc: no PLC variable to read, not connecting")
 			plcWorker.waitForReload(ctx, 0)
@@ -117,8 +124,8 @@ func (plcWorker *plcWorker) run(ctx context.Context) {
 		}
 		wait := retry.nextWait()
 		now := time.Now()
-		plcWorker.setStatus(ctx, func(status *opcua.MachineStatus) {
-			status.State, status.ConnectedSince = opcua.StateFailed, nil
+		plcWorker.setStatus(ctx, func(status *plc.MachineStatus) {
+			status.State, status.ConnectedSince = plc.StateFailed, nil
 			status.LastError, status.LastErrorAt = err.Error(), &now
 		})
 		plcWorker.log(slog.LevelWarn, "plc: not reading, retrying", "retryIn", wait.String(), "error", err)
@@ -149,72 +156,42 @@ func (plcWorker *plcWorker) loadVariables(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, fmt.Errorf("load variables: %w", err)
 	}
-	plcWorker.variables = map[uint32]model.VariableConfig{}
+	plcWorker.variables = map[int]model.VariableConfig{}
+	plcWorker.byCode = map[string]model.VariableConfig{}
 	for _, variable := range configs {
 		if variable.Source == model.VariableSourcePLC && variable.Address != "" {
-			plcWorker.variables[uint32(variable.ID)] = variable
+			plcWorker.variables[variable.ID] = variable
+			plcWorker.byCode[variable.Code] = variable
 		}
 	}
 	return len(plcWorker.variables), nil
 }
 
-// collect connects, subscribes and stores changes until the connection is lost, the health read
-// fails, a reload is asked for (errPlcReload) or ctx ends. retry is reset once subscribed.
+// collect subscribes every variable (one ReadAnyBitData / SiemensReadAnyBit call each) and stores what the DLL
+// sends, until a reload is asked for (errPlcReload) or ctx ends. A refused subscribe is returned,
+// so run retries it with backoff; retry is reset once subscribed.
 func (plcWorker *plcWorker) collect(ctx context.Context, retry *backoff) error {
 	machine := plcWorker.machine
-	settings := opcua.Settings{
-		Endpoint:       opcua.Endpoint(machine.LiveIP, machine.Port),
-		SecurityMode:   machine.SecurityMode,
-		Username:       machine.Username,
-		Password:       machine.Password,
-		Certificate:    plcWorker.collector.certificate,
-		ConnectTimeout: plcWorker.collector.config.PLC.ConnectTimeout,
-		SessionTimeout: plcWorker.collector.config.PLC.SessionTimeout,
-	}
-	plcWorker.setStatus(ctx, func(status *opcua.MachineStatus) {
-		status.State, status.Endpoint, status.SecurityMode = opcua.StateConnecting, settings.Endpoint, settings.SecurityMode
+	endpoint := plc.Endpoint(machine.CNCEngine, machine.LiveIP, machine.Port)
+	plcWorker.setStatus(ctx, func(status *plc.MachineStatus) {
+		status.State, status.Endpoint, status.SecurityMode = plc.StateConnecting, endpoint, machine.SecurityMode
+		status.Nodes = map[int]plc.NodeStatus{}
 	})
-	connection, err := opcua.Connect(ctx, settings)
-	if err != nil {
-		return err
-	}
-	defer func() {
-		closeCtx, cancel := context.WithTimeout(context.Background(), plcCloseTimeout)
-		defer cancel()
-		connection.Close(closeCtx)
-	}()
-
-	sessionCtx, stopSession := context.WithCancel(ctx)
-	defer stopSession()
-	plc := plcWorker.collector.config.PLC
-	results, changes, publishErrors, err := connection.Subscribe(sessionCtx, plc.PublishInterval, plc.SamplingInterval, plcWorker.items())
-	if err != nil {
-		return err
-	}
-	plcWorker.recordSubscribeResults(ctx, results, connection.SecurityPolicy)
+	plcWorker.lastReads = map[int]plcRead{}
+	plcWorker.hubCodes, plcWorker.connected, plcWorker.failedWith, plcWorker.dllErrors = "", false, "", 0
 	plcWorker.loadStoredValues(ctx)
-	retry.reset()
 
-	// nodes refused for lack of room are read instead; nil pollTick = nothing to read
-	pollHandles, pollNodeIDs := plcWorker.noRoomNodes(results)
-	var pollTick <-chan time.Time
-	if len(pollHandles) > 0 {
-		pollInterval := plc.PollInterval
-		if pollInterval <= 0 {
-			pollInterval = plcDefaultPollInterval
-		}
-		poller := time.NewTicker(pollInterval)
-		defer poller.Stop()
-		pollTick = poller.C
-		plcWorker.polled = map[uint32]opcua.Change{}
-		if err := plcWorker.poll(ctx, connection, pollHandles, pollNodeIDs); err != nil {
-			return err
-		}
+	target := cnc.Target{IP: machine.LiveIP, Port: machine.Port, Engine: *machine.CNCEngine,
+		Username: machine.Username, Password: machine.Password}
+	subscription, err := plcWorker.collector.subscriber.SubscribeVariables(target, plcWorker.nodes())
+	if err != nil {
+		return fmt.Errorf("subscribe: %w", err)
 	}
+	defer subscription.Close()
+	retry.reset()
+	plcWorker.tellHubReadCodes()
+	plcWorker.log(slog.LevelInfo, "plc: subscribed", "endpoint", endpoint, "variables", len(plcWorker.variables))
 
-	health := time.NewTicker(plc.HealthInterval)
-	defer health.Stop()
-	failedPublishes := 0
 	for {
 		select {
 		case <-ctx.Done():
@@ -222,124 +199,133 @@ func (plcWorker *plcWorker) collect(ctx context.Context, retry *backoff) error {
 		case <-plcWorker.reload:
 			plcWorker.log(slog.LevelInfo, "plc: variables changed, subscribing again")
 			return errPlcReload
-		case <-connection.Lost():
-			return errors.New("connection lost")
-		case batch := <-changes:
-			failedPublishes = 0
-			plcWorker.handleChanges(ctx, batch)
-		case <-pollTick:
-			if err := plcWorker.poll(ctx, connection, pollHandles, pollNodeIDs); err != nil {
-				return err
-			}
-		case publishErr := <-publishErrors:
-			failedPublishes++
-			plcWorker.log(slog.LevelWarn, "plc: publish failed", "inARow", failedPublishes, "error", publishErr)
-			if failedPublishes >= plcMaxPublishErrors {
-				return fmt.Errorf("publish failed %d times: %w", failedPublishes, publishErr)
-			}
-		case <-health.C:
-			checkCtx, cancel := context.WithTimeout(ctx, plc.ConnectTimeout)
-			err := connection.CheckAlive(checkCtx)
-			cancel()
-			if err != nil {
-				return err
-			}
+		case <-subscription.Signal():
+			plcWorker.recordDLLError(ctx, subscription.Stats())
+			plcWorker.takeValues(ctx, subscription.TakeValues())
 		}
 	}
 }
 
-// items lists the subscription's nodes: one per variable, its id as the handle.
-func (plcWorker *plcWorker) items() []opcua.Item {
-	items := make([]opcua.Item, 0, len(plcWorker.variables))
-	for handle, variable := range plcWorker.variables {
-		items = append(items, opcua.Item{Handle: handle, NodeID: variable.Address})
+// nodes lists every variable to subscribe: its code as the label, its address as the node id.
+func (plcWorker *plcWorker) nodes() []cnc.VariableNode {
+	nodes := make([]cnc.VariableNode, 0, len(plcWorker.variables))
+	for _, variable := range plcWorker.variables {
+		nodes = append(nodes, cnc.VariableNode{Label: variable.Code, NodeID: variable.Address})
 	}
-	return items
+	return nodes
 }
 
-// noRoomNodes lists the handles and node ids the controller refused for lack of room only.
-func (plcWorker *plcWorker) noRoomNodes(results []opcua.ItemResult) (handles []uint32, nodeIDs []string) {
-	for _, result := range results {
-		if result.NoRoom {
-			handles = append(handles, result.Handle)
-			nodeIDs = append(nodeIDs, plcWorker.variables[result.Handle].Address)
-		}
-	}
-	return handles, nodeIDs
-}
-
-// poll reads nodeIDs in one request and handles the values that changed since the last read
-// like a publish. A failed read ends the session, like a failed health read.
-func (plcWorker *plcWorker) poll(ctx context.Context, connection *opcua.Connection, handles []uint32, nodeIDs []string) error {
-	readCtx, cancel := context.WithTimeout(ctx, plcWorker.collector.config.PLC.ConnectTimeout)
-	defer cancel()
-	results, err := connection.ReadValues(readCtx, nodeIDs)
-	if err != nil {
-		return err
-	}
-	if batch := polledChanges(handles, results, plcWorker.polled); len(batch) > 0 {
-		plcWorker.handleChanges(ctx, batch)
-	}
-	return nil
-}
-
-// polledChanges turns read results (results[i] is handles[i]) into the changes since last, the
-// previous read of each handle, and moves last on: an unchanged value or status is left out, so
-// reading sends no more than a subscription would.
-func polledChanges(handles []uint32, results []opcua.ReadResult, last map[uint32]opcua.Change) []opcua.Change {
-	var changes []opcua.Change
-	for index, result := range results {
-		if index >= len(handles) {
-			break
-		}
-		change := opcua.Change{Handle: handles[index], Status: result.Status}
-		if result.Status == "" {
-			change.Value, change.Good = result.Value, true
-		}
-		if previous, found := last[change.Handle]; found && previous == change {
+// takeValues handles the values the DLL sent since the last wake-up: a value saying the controller
+// cannot be reached marks the reader failed (the DLL keeps trying), a good one connected, and the
+// values and node statuses that changed are published and stored.
+func (plcWorker *plcWorker) takeValues(ctx context.Context, values []cnc.VariableValue) {
+	reads := make([]plcRead, 0, len(values))
+	unreachable, good := "", false
+	for _, value := range values {
+		variable, found := plcWorker.byCode[value.Label]
+		if !found {
 			continue
 		}
-		last[change.Handle] = change
-		changes = append(changes, change)
+		if value.Unreachable {
+			unreachable = value.Status
+			continue
+		}
+		good = good || value.Status == ""
+		reads = append(reads, plcRead{variableID: variable.ID, value: value.Value, isText: value.IsText, status: value.Status})
+	}
+	switch {
+	case good:
+		plcWorker.markConnected(ctx)
+	case unreachable != "":
+		plcWorker.markFailed(ctx, "cannot reach the controller: "+unreachable)
+	}
+	changes := changedReads(reads, plcWorker.lastReads)
+	if len(changes) == 0 {
+		return
+	}
+	plcWorker.tellHubReadCodes()
+	plcWorker.logUnreadNodes(changes)
+	plcWorker.handleChanges(ctx, changes)
+}
+
+// recordDLLError shows a new error of the subscription (onError) in the status and the log.
+func (plcWorker *plcWorker) recordDLLError(ctx context.Context, stats cnc.Stats) {
+	if stats.Errors == plcWorker.dllErrors {
+		return
+	}
+	plcWorker.dllErrors = stats.Errors
+	plcWorker.markFailed(ctx, stats.LastError)
+}
+
+// changedReads returns the reads that differ from last, the previous read of each variable, and
+// moves last on: an unchanged value or status is left out, so only changes are published and stored.
+func changedReads(reads []plcRead, last map[int]plcRead) []plcRead {
+	var changes []plcRead
+	for _, read := range reads {
+		if previous, found := last[read.variableID]; found && previous == read {
+			continue
+		}
+		last[read.variableID] = read
+		changes = append(changes, read)
 	}
 	return changes
 }
 
-// recordSubscribeResults marks the worker connected, keeps each node's status for the
-// diagnostics, tells the hub which codes it reads, and logs the nodes the controller refused and
-// the ones it had no room for (read instead, see poll).
-func (plcWorker *plcWorker) recordSubscribeResults(ctx context.Context, results []opcua.ItemResult, securityPolicy string) {
+// tellHubReadCodes tells the live hub which codes the reader reads (every subscribed variable but
+// the ones the DLL could not read), whenever that list changes.
+func (plcWorker *plcWorker) tellHubReadCodes() {
+	codes := make([]string, 0, len(plcWorker.variables))
+	for _, variable := range plcWorker.variables {
+		if read, found := plcWorker.lastReads[variable.ID]; !found || read.status == "" {
+			codes = append(codes, variable.Code)
+		}
+	}
+	slices.Sort(codes)
+	if joined := strings.Join(codes, ","); joined != plcWorker.hubCodes {
+		plcWorker.hubCodes = joined
+		plcWorker.collector.hub.SetMachineCodes(plcWorker.machine.ID, live.ReaderPLC, codes)
+	}
+}
+
+// markConnected marks the worker connected for the diagnostics and logs it, once per change.
+func (plcWorker *plcWorker) markConnected(ctx context.Context) {
+	if plcWorker.connected {
+		return
+	}
+	plcWorker.connected, plcWorker.failedWith = true, ""
 	now := time.Now()
-	codes := make([]string, 0, len(results))
-	var refused, readInstead []string
-	nodes := make(map[int]opcua.NodeStatus, len(results))
-	for _, result := range results {
-		variable := plcWorker.variables[result.Handle]
-		status := result.Status
-		if result.NoRoom {
-			status = ""
-			readInstead = append(readInstead, fmt.Sprintf("%d:%s %s", variable.ID, variable.Code, variable.Address))
-		}
-		nodes[variable.ID] = opcua.NodeStatus{NodeID: variable.Address, Status: status, At: now}
-		if status != "" {
-			refused = append(refused, fmt.Sprintf("%d:%s %s (%s)", variable.ID, variable.Code, variable.Address, result.Status))
-			continue
-		}
-		codes = append(codes, variable.Code)
-	}
-	plcWorker.collector.hub.SetMachineCodes(plcWorker.machine.ID, live.ReaderPLC, codes)
-	plcWorker.setStatus(ctx, func(status *opcua.MachineStatus) {
-		status.State, status.ConnectedSince, status.SecurityPolicy = opcua.StateConnected, &now, securityPolicy
-		status.Nodes = nodes
+	plcWorker.setStatus(ctx, func(status *plc.MachineStatus) {
+		status.State, status.ConnectedSince = plc.StateConnected, &now
 	})
-	plcWorker.log(slog.LevelInfo, "plc: connected and subscribed", "endpoint", opcua.Endpoint(plcWorker.machine.LiveIP, plcWorker.machine.Port),
-		"securityPolicy", securityPolicy, "variables", len(results), "subscribed", len(codes)-len(readInstead), "readInstead", len(readInstead))
-	if len(refused) > 0 {
-		plcWorker.log(slog.LevelWarn, "plc: nodes refused by the controller", "count", len(refused), "nodes", refused)
+	plcWorker.log(slog.LevelInfo, "plc: receiving values", "variables", len(plcWorker.variables))
+}
+
+// markFailed marks the worker failed with reason for the diagnostics and logs it, unless it shows
+// that already; the subscription stays, the DLL reconnects by itself.
+func (plcWorker *plcWorker) markFailed(ctx context.Context, reason string) {
+	if reason == plcWorker.failedWith {
+		return
 	}
-	if len(readInstead) > 0 {
-		plcWorker.log(slog.LevelWarn, "plc: controller has no room to monitor these nodes, reading them instead",
-			"count", len(readInstead), "interval", plcWorker.collector.config.PLC.PollInterval.String(), "nodes", readInstead)
+	plcWorker.connected, plcWorker.failedWith = false, reason
+	now := time.Now()
+	plcWorker.setStatus(ctx, func(status *plc.MachineStatus) {
+		status.State, status.ConnectedSince = plc.StateFailed, nil
+		status.LastError, status.LastErrorAt = reason, &now
+	})
+	plcWorker.log(slog.LevelWarn, "plc: controller not answering", "error", reason)
+}
+
+// logUnreadNodes logs the variables of changes the controller did not give a value for.
+func (plcWorker *plcWorker) logUnreadNodes(changes []plcRead) {
+	var unread []string
+	for _, read := range changes {
+		if read.status != "" {
+			variable := plcWorker.variables[read.variableID]
+			unread = append(unread, fmt.Sprintf("%d:%s %s (%s)", variable.ID, variable.Code, variable.Address, read.status))
+		}
+	}
+	if len(unread) > 0 {
+		plcWorker.log(slog.LevelWarn, "plc: nodes not read", "count", len(unread), "nodes", unread)
 	}
 }
 
@@ -365,29 +351,29 @@ func (plcWorker *plcWorker) loadStoredValues(ctx context.Context) {
 	}
 }
 
-// handleChanges takes one publish: the screens get the values first, then every number is
-// upserted and the changed ones are added to the time series.
-func (plcWorker *plcWorker) handleChanges(ctx context.Context, batch []opcua.Change) {
+// handleChanges takes the values that changed: the screens get them first,
+// then every number is upserted and the changed ones are added to the time series.
+func (plcWorker *plcWorker) handleChanges(ctx context.Context, changes []plcRead) {
 	now := time.Now()
-	published := make(map[string]any, len(batch))
-	liveRows := make([]model.LiveValue, 0, len(batch))
-	telemetryRows := make([]model.TelemetryValue, 0, len(batch))
+	published := make(map[string]any, len(changes))
+	liveRows := make([]model.LiveValue, 0, len(changes))
+	telemetryRows := make([]model.TelemetryValue, 0, len(changes))
 	var changeLog []string
-	nodeStatuses := map[int]string{}
-	for _, change := range batch {
-		variable, found := plcWorker.variables[change.Handle]
+	nodes := make(map[int]plc.NodeStatus, len(changes))
+	for _, read := range changes {
+		variable, found := plcWorker.variables[read.variableID]
 		if !found {
 			continue
 		}
-		nodeStatuses[variable.ID] = change.Status
-		if !change.Good {
+		nodes[variable.ID] = plc.NodeStatus{NodeID: variable.Address, Status: read.status, At: now}
+		if read.status != "" {
 			continue
 		}
-		if change.Value.IsText {
-			published[variable.Code] = change.Value.Text
+		if read.isText {
+			published[variable.Code] = read.value.Text
 			continue
 		}
-		number := change.Value.Number
+		number := read.value.Number
 		published[variable.Code] = number
 		if variable.IsText() {
 			continue // a text variable is published, never stored (as the CNC worker does)
@@ -402,12 +388,10 @@ func (plcWorker *plcWorker) handleChanges(ctx context.Context, batch []opcua.Cha
 
 	plcWorker.collector.hub.PublishValues(plcWorker.machine.ID, now, published)
 	plcWorker.store(ctx, now, liveRows, telemetryRows)
-	plcWorker.setStatus(ctx, func(status *opcua.MachineStatus) {
+	plcWorker.setStatus(ctx, func(status *plc.MachineStatus) {
 		status.LastChangeAt = &now
-		status.ChangeCount += int64(len(batch))
-		for variableID, nodeStatus := range nodeStatuses {
-			node := status.Nodes[variableID]
-			node.Status, node.At = nodeStatus, now
+		status.ChangeCount += int64(len(changes))
+		for variableID, node := range nodes {
 			status.Nodes[variableID] = node
 		}
 	})
@@ -463,7 +447,7 @@ func (plcWorker *plcWorker) moveStoredOn(liveRows []model.LiveValue) {
 
 // setStatus updates the machine's diagnostics status, unless the worker is stopping (a newer
 // worker of the same machine may already report).
-func (plcWorker *plcWorker) setStatus(ctx context.Context, change func(status *opcua.MachineStatus)) {
+func (plcWorker *plcWorker) setStatus(ctx context.Context, change func(status *plc.MachineStatus)) {
 	if ctx.Err() != nil {
 		return
 	}

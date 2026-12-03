@@ -7,12 +7,12 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"7th-sense-server/internal/cert"
+	"7th-sense-server/internal/cnc"
 	"7th-sense-server/internal/config"
 	"7th-sense-server/internal/db"
 	"7th-sense-server/internal/dto"
 	"7th-sense-server/internal/model"
-	"7th-sense-server/internal/opcua"
+	"7th-sense-server/internal/plc"
 	"7th-sense-server/internal/repository"
 	"7th-sense-server/internal/response"
 )
@@ -29,17 +29,17 @@ type MachinePlcVariableService struct {
 	machineService        *MachineService
 	diagnosticsRepository *repository.MachineDiagnosticsRepository // the machine's CNC engine
 	plcConfig             config.PLCConfig
-	plcBoard              *opcua.StatusBoard // the PLC workers' status; nil when PLC_ENABLED is off
-	certificate           cert.Paths         // presented to controllers with security Basic256Sha256
+	plcBoard              *plc.StatusBoard       // the PLC workers' status; nil when PLC_ENABLED is off
+	subscriber            cnc.VariableSubscriber // subscribes node ids in the CNC DLL; nil when it is not loaded
 }
 
 // NewMachinePlcVariableService creates a MachinePlcVariableService. dbPool runs the reset
 // transactions; machineService decides which machines the user may read; plcConfig, plcBoard and
-// certificate are the PLC reader's settings, status and client certificate.
+// subscriber are the PLC reader's settings, status and the DLL subscriber the node test uses.
 func NewMachinePlcVariableService(dbPool *pgxpool.Pool, plcVariableRepository *repository.MachinePlcVariableRepository, machineService *MachineService,
-	diagnosticsRepository *repository.MachineDiagnosticsRepository, plcConfig config.PLCConfig, plcBoard *opcua.StatusBoard, certificate cert.Paths) *MachinePlcVariableService {
+	diagnosticsRepository *repository.MachineDiagnosticsRepository, plcConfig config.PLCConfig, plcBoard *plc.StatusBoard, subscriber cnc.VariableSubscriber) *MachinePlcVariableService {
 	return &MachinePlcVariableService{dbPool: dbPool, plcVariableRepository: plcVariableRepository, machineService: machineService,
-		diagnosticsRepository: diagnosticsRepository, plcConfig: plcConfig, plcBoard: plcBoard, certificate: certificate}
+		diagnosticsRepository: diagnosticsRepository, plcConfig: plcConfig, plcBoard: plcBoard, subscriber: subscriber}
 }
 
 // GetAll returns the machine's PLC variables with the node id each reads.
@@ -146,7 +146,7 @@ func (plcVariableService *MachinePlcVariableService) withReader(ctx context.Cont
 		return dto.MachinePlcVariablesResponse{}, err
 	}
 	status, reported := plcVariableService.plcBoard.Get(list.MachineID)
-	list.Reader = dto.PlcReaderResponse{Enabled: plcVariableService.plcConfig.Enabled, Supported: model.ReadsPLCOverOPCUA(engine)}
+	list.Reader = dto.PlcReaderResponse{Enabled: plcVariableService.plcConfig.Enabled, Supported: model.ReadsPLCVariables(engine)}
 	if reported {
 		list.Reader.State, list.Reader.LastError = status.State, status.LastError
 	}

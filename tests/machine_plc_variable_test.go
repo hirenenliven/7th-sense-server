@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"7th-sense-server/internal/cert"
 	"7th-sense-server/internal/cnc"
 	"7th-sense-server/internal/config"
 	"7th-sense-server/internal/dto"
@@ -24,7 +23,7 @@ import (
 func newPlcVariableRouter(authenticate middleware.Middleware) http.Handler {
 	return routes.New(routes.Handlers{MachinePlcVariable: handler.NewMachinePlcVariableHandler(service.NewMachinePlcVariableService(
 		testDBPool, repository.NewMachinePlcVariableRepository(testDBPool), newMachineService(),
-		repository.NewMachineDiagnosticsRepository(testDBPool), config.PLCConfig{}, nil, cert.Paths{}))}, authenticate)
+		repository.NewMachineDiagnosticsRepository(testDBPool), config.PLCConfig{}, nil, nil))}, authenticate)
 }
 
 func plcVariablesFor(t *testing.T, router http.Handler, path string) dto.MachinePlcVariablesResponse {

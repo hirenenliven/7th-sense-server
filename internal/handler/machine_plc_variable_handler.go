@@ -23,7 +23,7 @@ func NewMachinePlcVariableHandler(plcVariableService *service.MachinePlcVariable
 // GetAll handles GET /api/v1/machines/{id}/plc-variables.
 //
 // @Summary      List machine PLC node IDs
-// @Description  Every PLC variable (a cnc_variables row with a plc address in cnc_variable_addresses for any CNC engine) with the OPC UA node id the machine reads it from. `defaultNodeId` = the plc address for the machine's engine and controller version, else the best one of another engine (PLC defaults exist for Siemens only) - the collector uses the same. `nodeStatus`: default (no node id of its own, reads the default) or updated (`nodeId` is the machine's own). `reader`: the machine's OPC UA PLC reader (`enabled` PLC_ENABLED, `supported` Siemens, `state`, `lastError`); per variable `readerNodeId` = the node id it subscribed to ("" none; differs from `nodeId` until it subscribes again after a save) and `readerStatus` = the controller's refusal ("" accepted, e.g. BadNodeIdUnknown).
+// @Description  Every PLC variable (a cnc_variables row with a plc address in cnc_variable_addresses for any CNC engine) with the node id the machine reads it from (Siemens node id, or Fanuc PMC bit address such as F0.7). `defaultNodeId` = the plc address for the machine's engine and controller version, else the best one of another engine (PLC defaults exist for Siemens only) - the collector uses the same. `nodeStatus`: default (no node id of its own, reads the default) or updated (`nodeId` is the machine's own). `reader`: the machine's PLC reader (`enabled` PLC_ENABLED, `supported` Fanuc or Siemens, `state`, `lastError`); per variable `readerNodeId` = the node id it subscribed to ("" none; differs from `nodeId` until it subscribes again after a save) and `readerStatus` = the controller's refusal ("" accepted, e.g. BadNodeIdUnknown).
 // @Description  Roles: superadmin (others get 403).
 // @Description
 // @Description  Used by pages: Machine PLC node IDs
@@ -62,7 +62,7 @@ func (plcVariableHandler *MachinePlcVariableHandler) GetAll(writer http.Response
 // Update handles PUT /api/v1/machines/{id}/plc-variables/{variableId}.
 //
 // @Summary      Update machine PLC node ID
-// @Description  Sets the OPC UA node id the machine reads one PLC variable from (`ns=<n>;s=…`, also i= / g= / b=, at most 255 characters). The variable's default node id resets it to the default instead of storing a copy. Stored in machine_variables (source plc); the machine's PLC worker (OPC UA, ADR 0021) subscribes again at once. PLC variables are read over OPC UA from Siemens machines only (PLC_ENABLED).
+// @Description  Sets the node id the machine reads one PLC variable from, at most 255 characters: a Siemens node id (`/PLC/I4.0`, or OPC UA `ns=<n>;s=…`, also i= / g= / b=) or a Fanuc PMC bit address (`F0.7` = area letter, byte, bit 0-7). The variable's default node id resets it to the default instead of storing a copy. Stored in machine_variables (source plc); the machine's PLC worker (CNC DLL ReadAnyBitData / SiemensReadAnyBit, ADR 0034) subscribes again at once. PLC variables are read from Fanuc and Siemens machines (PLC_ENABLED).
 // @Description  Roles: superadmin (others get 403).
 // @Description
 // @Description  Used by pages: Machine PLC node IDs
@@ -188,7 +188,7 @@ func (plcVariableHandler *MachinePlcVariableHandler) ResetAll(writer http.Respon
 // TestNodeIDs handles POST /api/v1/machines/{id}/plc-variables/test.
 //
 // @Summary      Test machine PLC node IDs
-// @Description  Reads each node id once from the machine's OPC UA server - saved or only typed, at most 100 - in a session of its own opened and closed for this request, connected the way the PLC reader connects (`opc.tcp://live_ip:port`, security mode, username / password, client certificate; ADR 0021). Nothing is stored or published. `tested` = false when the server did not try (not a Siemens controller, or no Live IP / Port); `connected` = false when it could not connect (`message`, `hint` say why); otherwise each result is `ok` with its `value` (number, booleans 1 / 0, or text) and `valueType`, or `status` = the controller's refusal (e.g. BadNodeIdUnknown). Takes up to PLC_CONNECT_TIMEOUT_SEC to connect plus as long to read.
+// @Description  Reads each node id once from the machine - saved or only typed, at most 100 - by subscribing each through the CNC DLL like the PLC reader (Fanuc: ReadAnyBitData(ip, port, type, address, bit) from the PMC bit address; Siemens: SiemensReadAnyBit(ip, port, username, password, node id); ADR 0034), taking the first value the DLL sends for each and closing the subscription. Nothing is stored or published. `tested` = false when the server did not try (neither a Fanuc nor a Siemens controller, no Live IP / Port, PLC_ENABLED off or the DLL not loaded); `connected` = false when the DLL sent no value at all (`message`, `hint` say why); otherwise each result is `ok` with its `value` (number, booleans 1 / 0, or text), or `status` = why the DLL could not read it ("no value within 10s" when none came). `valueType`, `sourceTime` and `securityPolicy` stay empty (the DLL does not report them). Takes at most 10 s.
 // @Description  Roles: superadmin (others get 403).
 // @Description
 // @Description  Used by pages: Machine PLC node IDs

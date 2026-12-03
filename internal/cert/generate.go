@@ -16,7 +16,7 @@ import (
 )
 
 // ApplicationURI is the OPC UA application URI in the client certificate. An OPC UA client
-// must announce the same URI (opcua.Settings.ApplicationURI), or the controller refuses it.
+// must announce the same URI (the CNC DLL does), or the controller refuses it.
 const ApplicationURI = "urn:go-opcua-client"
 
 // certificateValidity is how long a new client certificate is valid. The NCU trusts this exact

@@ -62,11 +62,10 @@ type MonitoredMachine struct {
 	SecurityMode          string `db:"security_mode"`           // OPC UA: None | Basic256Sha256 (PLC reader)
 }
 
-// ReadsPLCOverOPCUA reports whether the PLC reader connects machines of engine over OPC UA to
-// read their PLC variables: only Siemens Sinumerik controllers run an OPC UA server (Fanuc
-// answers FOCAS on 8193).
-func ReadsPLCOverOPCUA(engine *int) bool {
-	return engine != nil && *engine == EngineSiemens
+// ReadsPLCVariables reports whether the PLC reader reads the PLC variables of machines of engine:
+// Fanuc and Siemens, whose PLC the CNC DLL's ReadAnyBitData / SiemensReadAnyBit reads (FOCAS / OPC UA inside the DLL).
+func ReadsPLCVariables(engine *int) bool {
+	return engine != nil && (*engine == EngineFanuc || *engine == EngineSiemens)
 }
 
 // SameConnection reports whether other is reached the same way (a change needs a reconnect).

@@ -24,9 +24,9 @@ Server (backend) decisions, one file each (Michael Nygard template). Never edit 
 | 0018 | [Machine Health X / Y / Z charts: downsampled in SQL, timed, on the machine-health routes](0018-machine-health-axis-values.md) | Accepted (downsampling part superseded by 0019) | 2026-11-18 |
 | 0019 | [Axis values: every stored value when it fits, and zoom by loading the window again](0019-axis-values-raw-and-zoom.md) | Accepted | 2026-11-18 |
 | 0020 | [Machine PLC node IDs: the machine's own node ID in machine_variables, default otherwise](0020-machine-plc-node-ids.md) | Proposed | 2026-11-19 |
-| 0021 | [Read PLC variables over OPC UA with gopcua, in-process beside the CNC collector](0021-opcua-plc-reader-gopcua.md) | Proposed | 2026-11-19 |
-| 0022 | [Test PLC node IDs in a short OPC UA session of their own](0022-plc-node-test-own-session.md) | Proposed | 2026-11-19 |
-| 0023 | [PLC reader: short session timeout, and read the nodes the controller has no room to monitor](0023-plc-session-timeout-and-read-when-no-room.md) | Proposed | 2026-11-20 |
+| 0021 | [Read PLC variables over OPC UA with gopcua, in-process beside the CNC collector](0021-opcua-plc-reader-gopcua.md) | Superseded by 0034 | 2026-11-19 |
+| 0022 | [Test PLC node IDs in a short OPC UA session of their own](0022-plc-node-test-own-session.md) | Superseded by 0034 | 2026-11-19 |
+| 0023 | [PLC reader: short session timeout, and read the nodes the controller has no room to monitor](0023-plc-session-timeout-and-read-when-no-room.md) | Superseded by 0034 | 2026-11-20 |
 | 0024 | [Telemetry rows through a RabbitMQ queue, written in batches](0024-rabbitmq-telemetry-queue.md) | Proposed | 2026-11-20 |
 | 0025 | [A machine is saved at one level of its customer's organization; the path above is read, not stored](0025-machine-location-from-customer-filters.md) | Proposed | 2026-11-23 |
 | 0026 | [Telemetry writes: one asynchronous commit per batch, one index less, PostgreSQL settings](0026-telemetry-postgres-write-tuning.md) | Proposed | 2026-11-24 |
@@ -37,5 +37,6 @@ Server (backend) decisions, one file each (Michael Nygard template). Never edit 
 | 0031 | [Deployment in Windows containers on Docker Desktop](0031-windows-container-deployment.md) | Superseded by 0032 | 2026-12-01 |
 | 0032 | [Database, queue and web front in Linux containers, server native on Windows](0032-linux-containers-with-native-server.md) | Proposed | 2026-12-01 |
 | 0033 | [Report endpoints computed in Go with the dashboard rules](0033-report-endpoints.md) | Proposed | 2026-12-02 |
+| 0034 | [Subscribe PLC variables through the CNC DLL (ReadAnyBitData / SiemensReadAnyBit), not an OPC UA library in Go](0034-plc-variables-through-dll-readanybitdata.md) | Proposed | 2026-12-02 |
 
 New ADR: copy the newest file, take the next number, status "Proposed" until agreed, then "Accepted"; add a row here.

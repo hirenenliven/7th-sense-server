@@ -9,11 +9,11 @@ import (
 	"sync"
 	"time"
 
-	"7th-sense-server/internal/cert"
+	"7th-sense-server/internal/cnc"
 	"7th-sense-server/internal/config"
 	"7th-sense-server/internal/live"
 	"7th-sense-server/internal/model"
-	"7th-sense-server/internal/opcua"
+	"7th-sense-server/internal/plc"
 	"7th-sense-server/internal/response"
 	"7th-sense-server/internal/service"
 )
@@ -24,18 +24,18 @@ const (
 	plcShardCount = 1
 )
 
-// PlcCollector reads the PLC variables of every active Siemens machine over OPC UA (ADR 0021):
-// one plcWorker per machine subscribes to the machine's PLC node ids and stores what changes,
-// like the CNC collector stores the DLL's snapshot variables. It runs beside the CNC collector,
-// in any build (gopcua is pure Go), and follows machine and variable edits through the same
-// database notifications.
+// PlcCollector reads the PLC variables of every active Fanuc and Siemens machine through the CNC DLL's
+// ReadAnyBitData / SiemensReadAnyBit (ADR 0034): one plcWorker per machine subscribes the machine's PLC node ids and
+// stores the changes the DLL sends, like the CNC collector stores the DLL's snapshot variables. It runs beside
+// the CNC collector (so only in a GOARCH=386 build with the DLL loaded) and follows machine and
+// variable edits through the same database notifications.
 type PlcCollector struct {
-	config      config.CNCConfig
-	service     *service.MachineTelemetryService
-	hub         *live.Hub          // nil = live data off
-	queue       *TelemetryQueue    // takes the changes' rows to RabbitMQ; nil = direct writes
-	board       *opcua.StatusBoard // what each worker is doing, for the diagnostics
-	certificate cert.Paths
+	config     config.CNCConfig
+	service    *service.MachineTelemetryService
+	hub        *live.Hub              // nil = live data off
+	queue      *TelemetryQueue        // takes the changes' rows to RabbitMQ; nil = direct writes
+	board      *plc.StatusBoard       // what each worker is doing, for the diagnostics
+	subscriber cnc.VariableSubscriber // subscribes a machine's variables in the DLL
 
 	mu        sync.Mutex
 	workers   map[int64]*plcWorker
@@ -43,25 +43,22 @@ type PlcCollector struct {
 	running   sync.WaitGroup // every worker goroutine
 }
 
-// NewPlcCollector creates a PlcCollector. Its workers store their values through telemetryQueue
-// (nil = direct writes); certificate is presented to controllers whose machine uses Basic256Sha256.
+// NewPlcCollector creates a PlcCollector. Its workers subscribe through subscriber and store their
+// values through telemetryQueue (nil = direct writes).
 func NewPlcCollector(cncConfig config.CNCConfig, telemetryService *service.MachineTelemetryService, hub *live.Hub,
-	telemetryQueue *TelemetryQueue, board *opcua.StatusBoard, certificate cert.Paths) *PlcCollector {
+	telemetryQueue *TelemetryQueue, board *plc.StatusBoard, subscriber cnc.VariableSubscriber) *PlcCollector {
 	return &PlcCollector{config: cncConfig, service: telemetryService, hub: hub, queue: telemetryQueue, board: board,
-		certificate: certificate, workers: map[int64]*plcWorker{}}
+		subscriber: subscriber, workers: map[int64]*plcWorker{}}
 }
 
-// RunCollection reads the machines until ctx is cancelled, then closes every connection.
+// RunCollection reads the machines until ctx is cancelled, then stops every worker.
 func (collector *PlcCollector) RunCollection(ctx context.Context) {
 	workerCtx, stopWorkers := context.WithCancel(ctx)
 	collector.mu.Lock()
 	collector.workerCtx = workerCtx
 	collector.mu.Unlock()
 
-	plc := collector.config.PLC
-	collector.log(slog.LevelInfo, "plc collector started", "publishIntervalMs", plc.PublishInterval.Milliseconds(),
-		"samplingIntervalMs", plc.SamplingInterval.Milliseconds(), "healthSec", plc.HealthInterval.Seconds(),
-		"certificate", collector.certificate.CertificateFile)
+	collector.log(slog.LevelInfo, "plc collector started")
 
 	syncLoopDone := make(chan struct{})
 	go func() {
@@ -96,14 +93,14 @@ func (collector *PlcCollector) runDatabaseSynchronizationLoop(ctx context.Contex
 	}
 }
 
-// isRead reports whether the PLC collector reads machine: in CNC_MACHINE_IDS and a controller
-// with an OPC UA server.
+// isRead reports whether the PLC collector reads machine: in CNC_MACHINE_IDS and a Fanuc or
+// Siemens controller.
 func (collector *PlcCollector) isRead(machine model.MonitoredMachine) bool {
-	return collector.config.Machines.Includes(machine.ID) && model.ReadsPLCOverOPCUA(machine.CNCEngine)
+	return collector.config.Machines.Includes(machine.ID) && model.ReadsPLCVariables(machine.CNCEngine)
 }
 
-// syncWorkersWithActiveMachines starts or updates a worker per active machine read over OPC UA
-// and stops the others.
+// syncWorkersWithActiveMachines starts or updates a worker per active machine whose PLC variables
+// are read and stops the others.
 func (collector *PlcCollector) syncWorkersWithActiveMachines(ctx context.Context) {
 	machines, err := collector.service.GetActiveMachines(ctx, plcShard, plcShardCount)
 	if err != nil {
@@ -173,8 +170,8 @@ func (collector *PlcCollector) handleChangeNotification(ctx context.Context, cha
 	}
 }
 
-// startOrUpdateWorker starts a worker for machine; a running one reconnects when the way to reach
-// the controller changed, else takes the new details (name, controller version) and resubscribes.
+// startOrUpdateWorker starts a worker for machine; a running one restarts when the way to reach
+// the controller changed, else takes the new details (name, controller version) and subscribes again.
 func (collector *PlcCollector) startOrUpdateWorker(machine model.MonitoredMachine) {
 	collector.mu.Lock()
 	existing := collector.workers[machine.ID]
@@ -212,7 +209,7 @@ func samePLCConnection(a, b model.MonitoredMachine) bool {
 		a.SecurityMode == b.SecurityMode
 }
 
-// stopWorker cancels the machine's worker without waiting (it closes its connection on its own
+// stopWorker cancels the machine's worker without waiting (it closes its subscription on its own
 // goroutine). forget drops its diagnostics status: the machine is no longer read (not a restart).
 func (collector *PlcCollector) stopWorker(machineID int64, forget bool) {
 	collector.mu.Lock()
@@ -228,7 +225,7 @@ func (collector *PlcCollector) stopWorker(machineID int64, forget bool) {
 	}
 }
 
-// waitForWorkersToStop waits for every worker to close its connection, at most CNC_STOP_TIMEOUT_SEC.
+// waitForWorkersToStop waits for every worker to close its subscription, at most CNC_STOP_TIMEOUT_SEC.
 func (collector *PlcCollector) waitForWorkersToStop() {
 	done := make(chan struct{})
 	go func() {

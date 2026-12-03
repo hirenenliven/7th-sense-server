@@ -17,3 +17,7 @@ func loadDLL(config.CNCConfig) (*dllDriver, error) {
 func (*dllDriver) connectMachine(model.MonitoredMachine) (*Connection, int, error) {
 	return nil, 0, ErrNotSupported
 }
+
+func (*dllDriver) subscribeVariables(Target, []VariableNode) (*VariableSubscription, error) {
+	return nil, ErrNotSupported
+}

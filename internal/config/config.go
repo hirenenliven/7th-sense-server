@@ -111,35 +111,22 @@ type CNCConfig struct {
 	Machines MachineSelection
 	// Logs picks which CNC logs are written (monitor/cnc_log.go).
 	Logs CNCLogSettings
-	// CertDir is the directory where client certificates are generated for OPC UA authentication.
-	// If empty, certificates are generated next to the server binary.
+	// CertDir is the directory where the client certificate the CNC DLL presents to Siemens OPC UA
+	// servers is generated. If empty, it is generated next to the server binary.
 	CertDir string
-	// PLC holds the PLC_* settings of the OPC UA reader of PLC variables (ADR 0021).
+	// PLC holds the PLC_* settings of the reader of PLC variables (ADR 0034).
 	PLC PLCConfig
 }
 
-// PLCConfig holds the PLC_* settings of the PLC reader: it connects every active Siemens machine
-// over OPC UA (gopcua) and subscribes to its PLC variables (source plc). Pure Go, so it runs in
-// any build; CNC_MACHINE_IDS and CNC_CERT_DIR apply to it too.
+// PLCConfig holds the PLC_* settings of the PLC reader: it subscribes every active Fanuc and
+// Siemens machine's PLC variables (source plc) through the CNC DLL's ReadAnyBitData / SiemensReadAnyBit, which then sends their
+// values on every change (ADR 0034), so it needs the GOARCH=386 build with the DLL loaded;
+// CNC_MACHINE_IDS applies to it too.
 type PLCConfig struct {
-	// Enabled starts the PLC reader with the server (PLC_ENABLED); off, PLC variables are not read.
+	// Enabled starts the PLC reader with the server (PLC_ENABLED, default false); off, PLC variables
+	// are not read. Turn it on only with a DLL whose ReadAnyBitData / SiemensReadAnyBit subscribe as described in
+	// internal/cnc/variable_subscription.go: the current DLL's ReadAnyBitData reads once and calls no callback.
 	Enabled bool
-	// PublishInterval is how often the controller sends the changed values (PLC_PUBLISH_INTERVAL_MS).
-	PublishInterval time.Duration
-	// SamplingInterval is how often the controller samples each node (PLC_SAMPLING_INTERVAL_MS).
-	SamplingInterval time.Duration
-	// ConnectTimeout bounds one connect: endpoints, secure channel and session (PLC_CONNECT_TIMEOUT_SEC).
-	ConnectTimeout time.Duration
-	// HealthInterval is how often the server time is read to notice a silent dead connection
-	// (PLC_HEALTH_SEC): subscriptions send nothing while no value changes.
-	HealthInterval time.Duration
-	// SessionTimeout is how long the controller keeps a session that stopped talking
-	// (PLC_SESSION_TIMEOUT_SEC): a killed server's monitored items are freed after it. Keep it
-	// above HealthInterval; the live session talks at least that often.
-	SessionTimeout time.Duration
-	// PollInterval is how often the nodes the controller had no room to monitor
-	// (BadTooManyMonitoredItems) are read instead, in one Read (PLC_POLL_INTERVAL_MS).
-	PollInterval time.Duration
 }
 
 // DBConfig holds the PostgreSQL connection settings.
@@ -271,13 +258,7 @@ func Load() Config {
 			},
 			CertDir: getEnv("CNC_CERT_DIR", ""),
 			PLC: PLCConfig{
-				Enabled:          getEnvBool("PLC_ENABLED", true),
-				PublishInterval:  time.Duration(getEnvInt("PLC_PUBLISH_INTERVAL_MS", 500)) * time.Millisecond,
-				SamplingInterval: time.Duration(getEnvInt("PLC_SAMPLING_INTERVAL_MS", 250)) * time.Millisecond,
-				ConnectTimeout:   time.Duration(getEnvInt("PLC_CONNECT_TIMEOUT_SEC", 10)) * time.Second,
-				HealthInterval:   time.Duration(getEnvInt("PLC_HEALTH_SEC", 30)) * time.Second,
-				SessionTimeout:   time.Duration(getEnvInt("PLC_SESSION_TIMEOUT_SEC", 120)) * time.Second,
-				PollInterval:     time.Duration(getEnvInt("PLC_POLL_INTERVAL_MS", 1000)) * time.Millisecond,
+				Enabled: getEnvBool("PLC_ENABLED", false),
 			},
 		},
 		Live: LiveConfig{

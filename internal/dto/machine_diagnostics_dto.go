@@ -48,12 +48,12 @@ type MachineDiagnosticsResponse struct {
 	Events      []model.DiagnosticEvent     `json:"events"`
 }
 
-// DiagnosticPLC is what the OPC UA PLC reader (ADR 0021) does for the machine: whether it reads
+// DiagnosticPLC is what the PLC reader (ReadAnyBitData / SiemensReadAnyBit of the CNC DLL, ADR 0034) does for the machine: whether it reads
 // it, its connection, a sentence on what is wrong with the hint to fix it, and every PLC variable.
 type DiagnosticPLC struct {
 	Enabled        bool                    `json:"enabled"`   // PLC_ENABLED
-	Supported      bool                    `json:"supported"` // the controller runs an OPC UA server (Siemens)
-	State          string                  `json:"state"`     // opcua.State*, "off" or "not_reported"
+	Supported      bool                    `json:"supported"` // a Fanuc or Siemens controller (model.ReadsPLCVariables)
+	State          string                  `json:"state"`     // plc.State*, "off" or "not_reported"
 	Endpoint       string                  `json:"endpoint"`
 	SecurityMode   string                  `json:"securityMode"`
 	SecurityPolicy string                  `json:"securityPolicy"`

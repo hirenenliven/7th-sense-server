@@ -14,6 +14,7 @@ import (
 
 	"7th-sense-server/docs/api"
 	"7th-sense-server/internal/cert"
+	"7th-sense-server/internal/cnc"
 	"7th-sense-server/internal/collector"
 	"7th-sense-server/internal/config"
 	"7th-sense-server/internal/db"
@@ -21,7 +22,7 @@ import (
 	"7th-sense-server/internal/live"
 	"7th-sense-server/internal/logger"
 	"7th-sense-server/internal/middleware"
-	"7th-sense-server/internal/opcua"
+	"7th-sense-server/internal/plc"
 	"7th-sense-server/internal/repository"
 	"7th-sense-server/internal/routes"
 	"7th-sense-server/internal/service"
@@ -49,17 +50,23 @@ func main() {
 func run() error {
 	appConfig := config.Load()
 
-	// The OPC UA client certificate the CNC DLL and the PLC reader present to Siemens controllers:
-	// kept across restarts (the NCU trusts this exact certificate), created when missing.
-	certificate, err := cert.EnsureCertificates(appConfig.CNC.CertDir)
-	if err != nil {
+	// The OPC UA client certificate the CNC DLL presents to Siemens controllers: kept across
+	// restarts (the NCU trusts this exact certificate), created when missing.
+	if _, err := cert.EnsureCertificates(appConfig.CNC.CertDir); err != nil {
 		slog.Warn("client certificate unavailable: Siemens connections that need it will fail", "error", err)
 	}
 	// What each machine's PLC reader is doing, written by the PLC workers and read by the
 	// diagnostics; nil when PLC reading is off.
-	var plcBoard *opcua.StatusBoard
+	var plcBoard *plc.StatusBoard
 	if appConfig.CNC.PLC.Enabled {
-		plcBoard = opcua.NewStatusBoard()
+		plcBoard = plc.NewStatusBoard()
+	}
+	// The CNC DLL, loaded once: the collectors and the PLC node test go through it. A nil driver
+	// must stay a nil interface for the service, which then answers that it cannot test.
+	cncDriver := collector.LoadCNCDriver(appConfig.CNC)
+	var variableSubscriber cnc.VariableSubscriber
+	if cncDriver != nil {
+		variableSubscriber = cncDriver
 	}
 
 	// ctx is cancelled on Ctrl+C / SIGTERM.
@@ -166,7 +173,7 @@ func run() error {
 			machineService, telemetryService, liveHub, appConfig.CNC, runtime.GOARCH, plcBoard)),
 		MachinePlcVariable: handler.NewMachinePlcVariableHandler(service.NewMachinePlcVariableService(dbPool,
 			repository.NewMachinePlcVariableRepository(dbPool), machineService, repository.NewMachineDiagnosticsRepository(dbPool),
-			appConfig.CNC.PLC, plcBoard, certificate)),
+			appConfig.CNC.PLC, plcBoard, variableSubscriber)),
 		MachineModeReason: handler.NewMachineModeReasonHandler(service.NewMachineModeReasonService(dbPool, machineService)),
 		Shift:             handler.NewShiftHandler(service.NewShiftService(dbPool, repository.NewUserRepository(dbPool))),
 		Break:             handler.NewBreakHandler(service.NewBreakService(dbPool, repository.NewUserRepository(dbPool))),
@@ -215,11 +222,12 @@ func run() error {
 	// CNC data collection runs inside this process: starting the server connects the machines
 	// (CNC_ENABLED, needs a GOARCH=386 build for the 32-bit DLL; docs/cnc-telemetry-collector-plan.md)
 	// DATA_COLLECTION_STEP_1: Start CNC data collection before the HTTP server listens.
-	if err := collectors.StartCNCDataCollection(); err != nil {
+	if err := collectors.StartCNCDataCollection(cncDriver); err != nil {
 		return err
 	}
-	// The PLC reader connects every active Siemens machine over OPC UA (PLC_ENABLED, any build; ADR 0021).
-	collectors.StartPLCDataCollection(plcBoard, certificate)
+	// The PLC reader subscribes the PLC variables of every active Fanuc / Siemens machine through the DLL's
+	// ReadAnyBitData / SiemensReadAnyBit, which then sends their changes (PLC_ENABLED; ADR 0034).
+	collectors.StartPLCDataCollection(plcBoard, cncDriver)
 	// DATA_COLLECTION_STEP_19: Stop collection on shutdown: this defer runs after server.Shutdown
 	// and before dbPool.Close, so the collector can still mark the machines offline.
 	defer collectors.Stop()

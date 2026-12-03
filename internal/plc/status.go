@@ -1,21 +1,38 @@
-package opcua
+// Package plc keeps what each machine's PLC reader (internal/monitor/plc_worker.go) is doing, for
+// the diagnostics and the PLC node IDs page. The reading itself goes through the CNC DLL's
+// ReadAnyBitData / SiemensReadAnyBit (internal/cnc, ADR 0034); no database or protocol code here.
+package plc
 
 import (
 	"maps"
+	"net"
+	"strconv"
 	"sync"
 	"time"
+
+	"7th-sense-server/internal/model"
 )
 
 // Connection states of a machine's PLC reader (MachineStatus.State).
 const (
-	StateConnecting  = "connecting"   // connecting or waiting to retry
-	StateConnected   = "connected"    // session open, subscribed
-	StateFailed      = "failed"       // the last connect or the connection failed; retrying
+	StateConnecting  = "connecting"   // before the first read round, or waiting to retry
+	StateConnected   = "connected"    // the last read round reached the controller
+	StateFailed      = "failed"       // the last read round could not reach the controller; retrying
 	StateNoVariables = "no_variables" // nothing to read: no active PLC variable with a node id
 )
 
-// NodeStatus is what the controller said about one subscribed node: Status "" while it is fine,
-// else why not (refused at subscribe, or its last value was bad).
+// Endpoint is the address the DLL reads a machine's PLC variables from: the OPC UA address for a
+// Siemens controller, else host:port (Fanuc FOCAS).
+func Endpoint(engine *int, host string, port int) string {
+	address := net.JoinHostPort(host, strconv.Itoa(port))
+	if engine != nil && *engine == model.EngineSiemens {
+		return "opc.tcp://" + address
+	}
+	return address
+}
+
+// NodeStatus is what the controller said about one node at its last read: Status "" while it is
+// read, else why not (e.g. the node does not exist).
 type NodeStatus struct {
 	NodeID string    `json:"nodeId"`
 	Status string    `json:"status"`
@@ -27,7 +44,7 @@ type MachineStatus struct {
 	State          string             `json:"state"`
 	Endpoint       string             `json:"endpoint"`
 	SecurityMode   string             `json:"securityMode"`
-	SecurityPolicy string             `json:"securityPolicy"`
+	SecurityPolicy string             `json:"securityPolicy"` // empty: the DLL does not report it
 	ConnectedSince *time.Time         `json:"connectedSince"`
 	LastError      string             `json:"lastError"`
 	LastErrorAt    *time.Time         `json:"lastErrorAt"`

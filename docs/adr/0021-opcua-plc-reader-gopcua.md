@@ -1,7 +1,7 @@
 # 0021. Read PLC variables over OPC UA with gopcua, in-process beside the CNC collector
 
 - **Date:** 2026-11-19
-- **Status:** Proposed (amended by [0023](0023-plc-session-timeout-and-read-when-no-room.md))
+- **Status:** Superseded by [0034](0034-plc-variables-through-dll-readanybitdata.md) (amended by [0023](0023-plc-session-timeout-and-read-when-no-room.md))
 
 ## Context
 

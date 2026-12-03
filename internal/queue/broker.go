@@ -1,6 +1,6 @@
 // Package queue is the RabbitMQ side of the telemetry queue (ADR 0024): connect, declare the
 // exchange and queues, publish with confirms, consume, and reconnect with backoff. No SQL and no
-// business rules (like internal/opcua): internal/monitor decides what is published and writes
+// business rules (like internal/cnc): internal/monitor decides what is published and writes
 // what is consumed. Every log line goes through the Logger the caller passes in.
 package queue
 

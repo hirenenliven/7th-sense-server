@@ -98,7 +98,7 @@ var (
 	// Machine PLC node id responses (All Machines › PLC node IDs)
 	EnterPlcNodeID      = newResponse(http.StatusBadRequest, "Please enter node ID")
 	PlcNodeIDTooLong    = newResponse(http.StatusBadRequest, "Node ID must be at most 255 characters")
-	InvalidPlcNodeID    = newResponse(http.StatusBadRequest, "Please enter a valid OPC UA node ID, e.g. ns=2;s=/Random/Plc/DB3300.DBX3.0")
+	InvalidPlcNodeID    = newResponse(http.StatusBadRequest, "Please enter a valid node ID: Siemens e.g. /PLC/I4.0 or ns=2;s=/Random/Plc/DB3300.DBX3.0, Fanuc bit address e.g. F0.7")
 	PlcVariableNotFound = newResponse(http.StatusNotFound, "PLC variable not found for this machine")
 	TooManyPlcNodeIDs   = newResponse(http.StatusBadRequest, "Please test at most 100 node IDs at once")
 

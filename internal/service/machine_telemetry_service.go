@@ -27,7 +27,7 @@ const (
 // worker and the diagnostics all pick each variable's address from the same list, so every
 // variable has one reader: the cheapest source wins (FindVariableConfig).
 func VariableSources(engine *int, plcEnabled bool) []string {
-	if plcEnabled && model.ReadsPLCOverOPCUA(engine) {
+	if plcEnabled && model.ReadsPLCVariables(engine) {
 		return []string{cnc.SourceSnapshot, model.VariableSourcePLC}
 	}
 	return []string{cnc.SourceSnapshot}

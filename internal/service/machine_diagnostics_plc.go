@@ -6,12 +6,12 @@ import (
 
 	"7th-sense-server/internal/dto"
 	"7th-sense-server/internal/model"
-	"7th-sense-server/internal/opcua"
+	"7th-sense-server/internal/plc"
 )
 
-// PLC section states besides the worker's own (opcua.State*).
+// PLC section states besides the worker's own (plc.State*).
 const (
-	plcStateOff         = "off"          // PLC_ENABLED=false or not a Siemens controller
+	plcStateOff         = "off"          // PLC_ENABLED=false or not a Fanuc / Siemens controller
 	plcStateNotReported = "not_reported" // no PLC worker reports the machine
 )
 
@@ -30,12 +30,12 @@ func splitPLCVariables(variables []model.DiagnosticVariable, readsPLC bool) (cnc
 
 // plcSection builds the PLC part of the diagnostics from the worker's status (reported = false
 // when no worker reports the machine) and the machine's PLC variables with their live values.
-func plcSection(plcEnabled bool, engine *int, machine model.Machine, status opcua.MachineStatus, reported bool,
+func plcSection(plcEnabled bool, engine *int, machine model.Machine, status plc.MachineStatus, reported bool,
 	variables []model.DiagnosticVariable, values map[string]any) dto.DiagnosticPLC {
 	section := dto.DiagnosticPLC{
 		Enabled:   plcEnabled,
-		Supported: model.ReadsPLCOverOPCUA(engine),
-		Endpoint:  opcua.Endpoint(machine.LiveIP, machine.Port),
+		Supported: model.ReadsPLCVariables(engine),
+		Endpoint:  plc.Endpoint(engine, machine.LiveIP, machine.Port),
 		Variables: []dto.DiagnosticPLCVariable{},
 	}
 	if reported {
@@ -51,7 +51,7 @@ func plcSection(plcEnabled bool, engine *int, machine model.Machine, status opcu
 		row := dto.DiagnosticPLCVariable{
 			ID: variable.ID, Code: variable.Code, Name: variable.Name, Unit: variable.Unit, Category: variable.Category,
 			DataType: variable.DataType, NodeID: variable.Address, Enabled: variable.Enabled,
-			Subscribed: subscribed && node.Status == "" && status.State == opcua.StateConnected,
+			Subscribed: subscribed && node.Status == "" && status.State == plc.StateConnected,
 			NodeStatus: node.Status, Value: values[variable.Code],
 			StoredValue: variable.StoredValue, StoredAt: variable.StoredAt,
 		}
@@ -77,18 +77,18 @@ func plcVerdict(section dto.DiagnosticPLC, reported bool, variableCount, refused
 	case !section.Enabled:
 		return dto.DiagnosticSkipped, "PLC reading is off on this server.", "Set PLC_ENABLED=true and restart the server."
 	case !section.Supported:
-		return dto.DiagnosticSkipped, "PLC variables are read over OPC UA from Siemens controllers only.",
-			"This controller is not read over OPC UA; its PLC variables are not collected."
+		return dto.DiagnosticSkipped, "PLC variables are read from Fanuc and Siemens controllers only.",
+			"This controller is neither Fanuc nor Siemens; its PLC variables are not collected."
 	case variableCount == 0:
 		return dto.DiagnosticSkipped, "This machine has no PLC variable to read.", "Add PLC addresses to the variable catalog (cnc_variable_addresses)."
 	case !reported:
 		return dto.DiagnosticFailed, "No PLC reader reports this machine.",
 			"The machine must be Active, and included in CNC_MACHINE_IDS when that is set."
-	case section.State == opcua.StateNoVariables:
+	case section.State == plc.StateNoVariables:
 		return dto.DiagnosticSkipped, "No active PLC variable has a node ID.", "Check the node IDs on the PLC node IDs page."
-	case section.State == opcua.StateConnecting:
+	case section.State == plc.StateConnecting:
 		return dto.DiagnosticWarning, "Connecting to " + section.Endpoint + "…", "Wait a few seconds; the page reloads by itself."
-	case section.State == opcua.StateFailed:
+	case section.State == plc.StateFailed:
 		return dto.DiagnosticFailed, "Cannot read the PLC: " + section.LastError, plcErrorHint(section.LastError, section.SecurityMode)
 	case refused > 0:
 		return dto.DiagnosticWarning, fmt.Sprintf("Connected; the controller refused %d of %d node IDs.", refused, variableCount),
@@ -112,7 +112,7 @@ func plcErrorHint(lastError, securityMode string) string {
 		return "The controller offers no " + securityMode + " endpoint: change Security Mode on the machine form."
 	case strings.Contains(text, "refused") || strings.Contains(text, "timeout") || strings.Contains(text, "get endpoints") ||
 		strings.Contains(text, "unreachable") || strings.Contains(text, "no such host"):
-		return "Check the Live IP and Port on the machine form (Siemens OPC UA is usually 4840) and that the OPC UA server is enabled on the NCU."
+		return "Check the Live IP and Port on the machine form (Fanuc FOCAS is usually 8193, Siemens OPC UA 4840) and that the service is enabled on the controller."
 	case strings.Contains(text, "connection lost") || strings.Contains(text, "server time") || strings.Contains(text, "publish failed"):
 		return "The connection dropped; the server reconnects by itself. If it keeps dropping, check the network to the machine."
 	}

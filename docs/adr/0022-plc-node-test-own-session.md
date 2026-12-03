@@ -1,7 +1,7 @@
 # 0022. Test PLC node IDs in a short OPC UA session of their own
 
 - **Date:** 2026-11-19
-- **Status:** Proposed
+- **Status:** Superseded by [0034](0034-plc-variables-through-dll-readanybitdata.md)
 
 ## Context
 

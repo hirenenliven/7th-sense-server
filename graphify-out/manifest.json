@@ -6,21 +6,21 @@
     "semantic_hash": "8c58146bf0c47700bfef5615ac617dd5"
   },
   "cmd/server/main.go": {
-    "mtime": 1796192210.0275393,
-    "seen": 1796192796.2686179,
-    "ast_hash": "5f3be257cf919064fd0678f355c772cf",
+    "mtime": 1796211926.182977,
+    "seen": 1796212197.9724169,
+    "ast_hash": "19d6bc22701d8c7c0996a779f2833a78",
     "semantic_hash": ""
   },
   "go.mod": {
-    "mtime": 1795164926.6601405,
-    "seen": 1795166163.3005702,
-    "ast_hash": "2695b6a16dbbf6f4beb120b160b51b00",
+    "mtime": 1796208721.2261572,
+    "seen": 1796208897.97875,
+    "ast_hash": "812de87491a49f9b479c210b96ef5ce1",
     "semantic_hash": ""
   },
   "internal/config/config.go": {
-    "mtime": 1795669456.348229,
-    "seen": 1795673523.387339,
-    "ast_hash": "32510b4efc32616e7d1ddb9bff295a48",
+    "mtime": 1796211926.213731,
+    "seen": 1796212197.9724526,
+    "ast_hash": "4ab72bd61fc7e5448f180c5deb7d4ef9",
     "semantic_hash": ""
   },
   "internal/db/postgres.go": {
@@ -762,9 +762,9 @@
     "semantic_hash": ""
   },
   "internal/response/responses.go": {
-    "mtime": 1795164981.9562478,
-    "seen": 1795166163.3012214,
-    "ast_hash": "e9f3a508811c7815b3a0561ef6b0b3b0",
+    "mtime": 1796211968.5727255,
+    "seen": 1796212197.9728365,
+    "ast_hash": "5a2ba0c7ab735d642a80544a9a651535",
     "semantic_hash": ""
   },
   "internal/response/sendResponse.go": {
@@ -1218,9 +1218,9 @@
     "semantic_hash": "83e782660b9df6e3978298333b4f35a6"
   },
   ".claude/CLAUDE.md": {
-    "mtime": 1796192746.208879,
-    "seen": 1796192796.2693012,
-    "ast_hash": "9e820012fe887d71b4dccb481e5b34e3",
+    "mtime": 1796212161.7798662,
+    "seen": 1796212197.9730802,
+    "ast_hash": "1faee56b4d579b2e2c4db2039554ccd0",
     "semantic_hash": ""
   },
   "README.md": {
@@ -1320,16 +1320,16 @@
     "semantic_hash": "74959738fd600f45661034643f41f0d8"
   },
   "internal/cnc/dll_other.go": {
-    "mtime": 1793680874.3669739,
-    "seen": 1793681292.466901,
-    "ast_hash": "0e276e68a5e07a80e9008eadaaef3949",
-    "semantic_hash": "0e276e68a5e07a80e9008eadaaef3949"
+    "mtime": 1796211886.5116737,
+    "seen": 1796212197.9724343,
+    "ast_hash": "dc462941ee6ba3ab43f1d4b68d429b21",
+    "semantic_hash": ""
   },
   "internal/cnc/dll_windows_386.go": {
-    "mtime": 1793680874.3683233,
-    "seen": 1793681292.466903,
-    "ast_hash": "8c72f39a82773e6186938df93a469722",
-    "semantic_hash": "8c72f39a82773e6186938df93a469722"
+    "mtime": 1796211886.5111575,
+    "seen": 1796212197.9724357,
+    "ast_hash": "0f2655aff32b4cf18c26e3080c30daa6",
+    "semantic_hash": ""
   },
   "internal/cnc/dll_windows_386_test.go": {
     "mtime": 1793680874.3688264,
@@ -1344,9 +1344,9 @@
     "semantic_hash": "5a07163516266b1458d32a2299ffca17"
   },
   "internal/collector/supervisor.go": {
-    "mtime": 1795518619.8661342,
-    "seen": 1795518685.51424,
-    "ast_hash": "f765b39e26450da0eafcf18fa723e246",
+    "mtime": 1796211926.1987147,
+    "seen": 1796212197.9724507,
+    "ast_hash": "c54e171daa1eaf5260e020e7d3c062c0",
     "semantic_hash": ""
   },
   "internal/monitor/collector.go": {
@@ -1374,21 +1374,21 @@
     "semantic_hash": "bfbe04d6006e9063b6bbc24985603f3c"
   },
   "internal/model/machine_telemetry.go": {
-    "mtime": 1795164945.2662542,
-    "seen": 1795166163.3010218,
-    "ast_hash": "3e870c5cfca149da59c3b2de2c369266",
+    "mtime": 1796211926.2705212,
+    "seen": 1796212197.9726796,
+    "ast_hash": "aaee962ec3aa4b4ed1874646468ae73f",
     "semantic_hash": ""
   },
   "internal/repository/machine_telemetry_repository.go": {
-    "mtime": 1795581174.9308653,
-    "seen": 1795673523.3877041,
-    "ast_hash": "cef629b9da266c5ffa0fbea5fed73fce",
+    "mtime": 1796210791.9359257,
+    "seen": 1796210974.9314814,
+    "ast_hash": "55bc2060e81c2558809b83e23f01de15",
     "semantic_hash": ""
   },
   "internal/service/machine_telemetry_service.go": {
-    "mtime": 1795581175.2539341,
-    "seen": 1795673523.3878748,
-    "ast_hash": "512a9562d60316ad13c68de9cd1d0774",
+    "mtime": 1796210742.0137334,
+    "seen": 1796210974.93173,
+    "ast_hash": "3158bc70841408d6de82c2c011115628",
     "semantic_hash": ""
   },
   "docs/cnc-data-collection-flow.md": {
@@ -1410,9 +1410,9 @@
     "semantic_hash": "d171ae0d34d790d2df4e090ca87dfce7"
   },
   "internal/cert/generate.go": {
-    "mtime": 1795066095.9622386,
-    "seen": 1795067472.3239434,
-    "ast_hash": "4d71cceadc912cc4b4443f9743b36a3e",
+    "mtime": 1796208742.393792,
+    "seen": 1796208897.978752,
+    "ast_hash": "ae52b9870459ffb3f3248c5efcb87250",
     "semantic_hash": ""
   },
   "scripts/gencert.go": {
@@ -1572,14 +1572,14 @@
     "semantic_hash": ""
   },
   "docs/postman/7th-sense.postman_collection.json": {
-    "mtime": 1796192770.2840476,
-    "seen": 1796192796.2686236,
-    "ast_hash": "c8aaf32b41ee9efb84f7cfabc2f05c13",
+    "mtime": 1796212021.7006385,
+    "seen": 1796212197.9724214,
+    "ast_hash": "80713bee8f26095d03aacd37147b072f",
     "semantic_hash": ""
   },
   "docs/postman/7th-sense.postman_environment.json": {
-    "mtime": 1796192770.2845638,
-    "seen": 1796192796.2686257,
+    "mtime": 1796212021.7011423,
+    "seen": 1796212197.972423,
     "ast_hash": "8b26bc2e0d177ba5fb8134fb187907dd",
     "semantic_hash": ""
   },
@@ -1638,15 +1638,15 @@
     "semantic_hash": ""
   },
   "docs/adr/README.md": {
-    "mtime": 1796192746.1986012,
-    "seen": 1796192796.2693608,
-    "ast_hash": "24f92b217be48f998f42d8780f2ef299",
+    "mtime": 1796212161.7782433,
+    "seen": 1796212197.9731548,
+    "ast_hash": "9b47e78c961836bb98a823c560b572ca",
     "semantic_hash": ""
   },
   "docs/api/openapi.yaml": {
-    "mtime": 1796192770.2763805,
-    "seen": 1796192796.2693624,
-    "ast_hash": "fabc2198078192d7d06bf700418d8280",
+    "mtime": 1796212021.6922238,
+    "seen": 1796212197.9731565,
+    "ast_hash": "ec7e7038df9455c9171a3a3bb6ad1025",
     "semantic_hash": ""
   },
   "cmd/partcount-probe/main.go": {
@@ -1854,15 +1854,15 @@
     "semantic_hash": ""
   },
   "internal/dto/machine_diagnostics_dto.go": {
-    "mtime": 1795066685.723512,
-    "seen": 1795067472.3239985,
-    "ast_hash": "0f108e2d81e8449e5ba2a29032e55646",
+    "mtime": 1796211926.228999,
+    "seen": 1796212197.9724908,
+    "ast_hash": "2257210f405ffa4163021265cc30a9a9",
     "semantic_hash": ""
   },
   "internal/handler/machine_diagnostics_handler.go": {
-    "mtime": 1795067077.641724,
-    "seen": 1795067472.3240716,
-    "ast_hash": "4a54a938ae4f060922400a918ac86430",
+    "mtime": 1796211926.242647,
+    "seen": 1796212197.9725807,
+    "ast_hash": "bcec6ffac8c3b6f4f324ea261a93ef19",
     "semantic_hash": ""
   },
   "internal/model/machine_diagnostics.go": {
@@ -1884,9 +1884,9 @@
     "semantic_hash": ""
   },
   "internal/service/machine_diagnostics_service.go": {
-    "mtime": 1795067225.5926912,
-    "seen": 1795067472.3244283,
-    "ast_hash": "e57a94a87044a2d056d1f0287146e773",
+    "mtime": 1796210742.0481243,
+    "seen": 1796210974.9317148,
+    "ast_hash": "f46c199ec66a41642acaa811d7c24c88",
     "semantic_hash": ""
   },
   "internal/service/machine_diagnostics_service_test.go": {
@@ -2136,15 +2136,15 @@
     "semantic_hash": ""
   },
   "internal/dto/machine_plc_variable_dto.go": {
-    "mtime": 1795073129.0434635,
-    "seen": 1795073711.317825,
-    "ast_hash": "70bad5bfc921c50ba3d042c42af4c8b9",
+    "mtime": 1796211968.5710423,
+    "seen": 1796212197.9725008,
+    "ast_hash": "a565ce6a0c4b0fce481198cb3a00cdad",
     "semantic_hash": ""
   },
   "internal/handler/machine_plc_variable_handler.go": {
-    "mtime": 1795073191.270265,
-    "seen": 1795073711.3179114,
-    "ast_hash": "0f7114756bd02b7d70d160540f4e9ccb",
+    "mtime": 1796212018.6898413,
+    "seen": 1796212197.9725878,
+    "ast_hash": "30542255c93de655329900555e3c36f4",
     "semantic_hash": ""
   },
   "internal/model/machine_plc_variable.go": {
@@ -2166,15 +2166,15 @@
     "semantic_hash": ""
   },
   "internal/service/machine_plc_variable_service.go": {
-    "mtime": 1795073157.1848786,
-    "seen": 1795073711.3182805,
-    "ast_hash": "a1ad85dd31c5b49f042870f76cc4ee3d",
+    "mtime": 1796210742.014739,
+    "seen": 1796210974.9317257,
+    "ast_hash": "4a0435dceadf2065a79303d1205b3821",
     "semantic_hash": ""
   },
   "tests/machine_plc_variable_test.go": {
-    "mtime": 1795073231.911804,
-    "seen": 1795073711.318352,
-    "ast_hash": "82615b2b21e1786eb0d8139f236e8d2a",
+    "mtime": 1796208721.2983186,
+    "seen": 1796208897.9794054,
+    "ast_hash": "1315683cfff45fdf06bf8fbfaca1f806",
     "semantic_hash": ""
   },
   "docs/adr/0020-machine-plc-node-ids.md": {
@@ -2184,75 +2184,51 @@
     "semantic_hash": ""
   },
   "internal/monitor/plc_collector.go": {
-    "mtime": 1795165527.5582535,
-    "seen": 1795166163.3010867,
-    "ast_hash": "db539f2f4506961618b5f3a17aa820a7",
+    "mtime": 1796211926.282884,
+    "seen": 1796212197.9727333,
+    "ast_hash": "c2dd9d2b3794424640b71dba6c8e3b29",
     "semantic_hash": ""
   },
   "internal/monitor/plc_worker.go": {
-    "mtime": 1795165527.559837,
-    "seen": 1795166163.3010888,
-    "ast_hash": "d5483e85acfc76a4d32dd2fa549e10b1",
-    "semantic_hash": ""
-  },
-  "internal/opcua/connection.go": {
-    "mtime": 1795153078.5792477,
-    "seen": 1795153269.3606288,
-    "ast_hash": "24bcf4d84e70dec7774a387e69977f40",
-    "semantic_hash": ""
-  },
-  "internal/opcua/connection_test.go": {
-    "mtime": 1795149878.0953324,
-    "seen": 1795152374.787198,
-    "ast_hash": "0ffc18d2fb3d590bf552c060b2b3fc9f",
-    "semantic_hash": ""
-  },
-  "internal/opcua/status.go": {
-    "mtime": 1795066212.8153284,
-    "seen": 1795067472.324239,
-    "ast_hash": "f68a0ac06b3e20855b501d9afe716768",
-    "semantic_hash": ""
-  },
-  "internal/opcua/value.go": {
-    "mtime": 1795149878.093759,
-    "seen": 1795152374.7872021,
-    "ast_hash": "bd2cb4d2c57c9a22c1b7a9422ea24666",
+    "mtime": 1796211926.2988174,
+    "seen": 1796212197.972735,
+    "ast_hash": "ee23fb2fd6b31b5d97f416a5ba1466ca",
     "semantic_hash": ""
   },
   "internal/service/machine_diagnostics_plc.go": {
-    "mtime": 1795066713.2745676,
-    "seen": 1795067472.324425,
-    "ast_hash": "9a1e340f12ec31fd03e88a4c62e2a4e6",
+    "mtime": 1796210742.047117,
+    "seen": 1796210974.9317114,
+    "ast_hash": "428f2a4d5d8994609c0a9d08b39c0771",
     "semantic_hash": ""
   },
   "internal/service/machine_diagnostics_plc_test.go": {
-    "mtime": 1795067063.537148,
-    "seen": 1795067472.3244264,
-    "ast_hash": "22b3effdd22438a5443e850d1e53a104",
+    "mtime": 1796210821.3753674,
+    "seen": 1796210974.931713,
+    "ast_hash": "a328e92ee0eb8456fe368de9d03146ca",
     "semantic_hash": ""
   },
   "tests/plc_collector_test.go": {
-    "mtime": 1795165551.3534603,
-    "seen": 1795166163.301471,
-    "ast_hash": "dbc481402eba497abfba14ef5592c801",
+    "mtime": 1796211990.0101295,
+    "seen": 1796212197.9730508,
+    "ast_hash": "8d7ad6fdd641562019b146f0013b87a3",
     "semantic_hash": ""
   },
   "docs/adr/0021-opcua-plc-reader-gopcua.md": {
-    "mtime": 1795153243.9157388,
-    "seen": 1795153269.3610096,
-    "ast_hash": "2417bb777a6ca7af7d140a4b583cfcd2",
+    "mtime": 1796208789.7579014,
+    "seen": 1796208897.979484,
+    "ast_hash": "22735e558dc7086da942efbc02efa1c1",
     "semantic_hash": ""
   },
   "internal/service/machine_plc_node_probe.go": {
-    "mtime": 1795153093.9866872,
-    "seen": 1795153269.3608463,
-    "ast_hash": "72be369bfcaa767a5924d647a32e604b",
+    "mtime": 1796211926.3245373,
+    "seen": 1796212197.9729495,
+    "ast_hash": "2718008c9dd08cd828648aab54452d80",
     "semantic_hash": ""
   },
   "docs/adr/0022-plc-node-test-own-session.md": {
-    "mtime": 1795073681.0912766,
-    "seen": 1795073711.3184242,
-    "ast_hash": "3eba76e9f48777a7247530cd5db4abf3",
+    "mtime": 1796208789.758416,
+    "seen": 1796208897.9794858,
+    "ast_hash": "ea45aa834644fc0b7e627bbbe5275aa1",
     "semantic_hash": ""
   },
   "docs/rabbitmq-telemetry-queue-guide.md": {
@@ -2262,15 +2238,15 @@
     "semantic_hash": ""
   },
   "internal/monitor/plc_worker_test.go": {
-    "mtime": 1795153145.5259752,
-    "seen": 1795153269.3606205,
-    "ast_hash": "5df85d0e1db1f40cda1f29a321ebe20f",
+    "mtime": 1796208721.2931492,
+    "seen": 1796208897.9790485,
+    "ast_hash": "9c0929250c145120d1c65136890470ea",
     "semantic_hash": ""
   },
   "docs/adr/0023-plc-session-timeout-and-read-when-no-room.md": {
-    "mtime": 1795153225.2380967,
-    "seen": 1795153269.3610132,
-    "ast_hash": "f4872d5847b9d0ef8794fbbdba2072c1",
+    "mtime": 1796208789.758416,
+    "seen": 1796208897.979487,
+    "ast_hash": "29e14541a4852fb93f0f9d91dfab827d",
     "semantic_hash": ""
   },
   "internal/monitor/telemetry_queue.go": {
@@ -2292,9 +2268,9 @@
     "semantic_hash": ""
   },
   "internal/queue/broker.go": {
-    "mtime": 1795171049.6197662,
-    "seen": 1795171357.334304,
-    "ast_hash": "ebcf14a312a4fed5d9a16b75bf62e448",
+    "mtime": 1796208742.3948898,
+    "seen": 1796208897.9790633,
+    "ast_hash": "c64e637522a300c889ef166ca682ce81",
     "semantic_hash": ""
   },
   "internal/queue/consumer.go": {
@@ -2451,6 +2427,54 @@
     "mtime": 1796192768.3075647,
     "seen": 1796192796.269359,
     "ast_hash": "2c9df71ffea5f95980a492c53f96ba75",
+    "semantic_hash": ""
+  },
+  "internal/plc/status.go": {
+    "mtime": 1796211926.3117566,
+    "seen": 1796212197.9727492,
+    "ast_hash": "603cb266b87580eff2d000bbb2099479",
+    "semantic_hash": ""
+  },
+  "docs/adr/0034-plc-variables-through-dll-readanybitdata.md": {
+    "mtime": 1796212132.3329835,
+    "seen": 1796212197.9731534,
+    "ast_hash": "be276030acebc35d1e772147b550063c",
+    "semantic_hash": ""
+  },
+  "internal/cnc/variable_subscription.go": {
+    "mtime": 1796211886.6602054,
+    "seen": 1796212197.9724474,
+    "ast_hash": "98d5c51128aabf6e257e3f81a254c0b3",
+    "semantic_hash": ""
+  },
+  "internal/cnc/variable_subscription_test.go": {
+    "mtime": 1796211886.6607206,
+    "seen": 1796212197.9724493,
+    "ast_hash": "47cc444bf29d9dbaaedadfd7a6ef093c",
+    "semantic_hash": ""
+  },
+  "internal/cnc/bit_subscription_windows_386.go": {
+    "mtime": 1796211886.5702546,
+    "seen": 1796212197.9724298,
+    "ast_hash": "935524b930e0f3b22a8d8d8b58a7b78f",
+    "semantic_hash": ""
+  },
+  "internal/cnc/pmc_address.go": {
+    "mtime": 1796211886.66176,
+    "seen": 1796212197.9724436,
+    "ast_hash": "7bbb74cb4405d63b80264676fef48578",
+    "semantic_hash": ""
+  },
+  "internal/cnc/pmc_address_test.go": {
+    "mtime": 1796211886.6638362,
+    "seen": 1796212197.9724455,
+    "ast_hash": "57e8cbe8c8170ffba319d63473609a0d",
+    "semantic_hash": ""
+  },
+  "internal/dto/machine_plc_variable_dto_test.go": {
+    "mtime": 1796211998.2167323,
+    "seen": 1796212197.9725022,
+    "ast_hash": "ed6ba7d0e917856485d9b066123f4ece",
     "semantic_hash": ""
   }
 }

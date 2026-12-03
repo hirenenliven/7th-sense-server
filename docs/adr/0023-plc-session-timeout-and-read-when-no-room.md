@@ -1,7 +1,7 @@
 # 0023. PLC reader: short session timeout, and read the nodes the controller has no room to monitor
 
 - **Date:** 2026-11-20
-- **Status:** Proposed
+- **Status:** Superseded by [0034](0034-plc-variables-through-dll-readanybitdata.md)
 
 ## Context
 

@@ -106,6 +106,30 @@ type cncMasterSnapshot struct {
 
 const snapshotSize = 34440
 
+// Read-once PLC exports, called as the vendor's multi-machine sample client calls them. Each opens
+// its own connection to the controller, reads or writes, and returns at once (no callback):
+//
+//	int ReadAnyBitData(const char* ip, int port, uint16 adrType, uint16 address, uint16 bit)
+//	    Fanuc PMC bit (F0.7 = 1, 0, 7). Answers inverted: 1 = the bit is 0, 0 = the bit is 1;
+//	    any other value is an error.
+//	int SetAnyBitData(const char* ip, int port, uint16 adrType, uint16 address, uint16 bit, int value)
+//	    writes a Fanuc PMC bit: 0 = written, else the FOCAS error code.
+//	int SiemensReadPlcNode(const char* ip, uint16 port, const char* user, const char* pass, const char* nodePath)
+//	    the node's value (>= 0), else one of siemensReadErrors.
+const (
+	fanucReadBitExport    = "ReadAnyBitData"
+	fanucWriteBitExport   = "SetAnyBitData"
+	siemensReadNodeExport = "SiemensReadPlcNode"
+)
+
+// siemensReadErrors are SiemensReadPlcNode's negative results.
+var siemensReadErrors = map[int32]string{
+	-1: "invalid arguments",
+	-2: "connect, certificate or login failed",
+	-3: "node not found",
+	-4: "node value is not a number",
+}
+
 // maxSlots stays under Go's limit of about 2,000 callbacks per process (2 per slot).
 const maxSlots = 990
 
@@ -120,6 +144,11 @@ type slot struct {
 type dllDriver struct {
 	connectProc    *syscall.LazyProc
 	disconnectProc *syscall.LazyProc
+	bits           *bitSubscriptions // PLC bit subscriptions (bit_subscription_windows_386.go)
+	// The read-once PLC exports, looked up at their first call: a DLL without them still collects.
+	fanucReadBitProc    *syscall.LazyProc
+	fanucWriteBitProc   *syscall.LazyProc
+	siemensReadNodeProc *syscall.LazyProc
 
 	mu        sync.Mutex
 	freeSlots []*slot // FIFO: a freed slot is reused last, so late callbacks of the old machine die out first
@@ -140,13 +169,16 @@ func loadDLL(cncConfig config.CNCConfig) (*dllDriver, error) {
 	if err := dll.Load(); err != nil {
 		return nil, fmt.Errorf("cnc: load %s from %s: %w", cncConfig.DLLName, libDir, err)
 	}
-	driver := &dllDriver{connectProc: dll.NewProc("CNCConnect"), disconnectProc: dll.NewProc("CNCdisconnect")}
+	driver := &dllDriver{connectProc: dll.NewProc("CNCConnect"), disconnectProc: dll.NewProc("CNCdisconnect"),
+		fanucReadBitProc: dll.NewProc(fanucReadBitExport), fanucWriteBitProc: dll.NewProc(fanucWriteBitExport),
+		siemensReadNodeProc: dll.NewProc(siemensReadNodeExport)}
 	if err := driver.connectProc.Find(); err != nil {
 		return nil, fmt.Errorf("cnc: %w", err)
 	}
 	if err := driver.disconnectProc.Find(); err != nil {
 		return nil, fmt.Errorf("cnc: %w", err)
 	}
+	driver.bits = newBitSubscriptions(dll, driver.disconnectProc)
 
 	// Callbacks are created once for the whole process (Go cannot free them), so a fixed set
 	// of slots is made here and reused by every connection.
@@ -222,6 +254,102 @@ func (driver *dllDriver) callCNCConnect(machine model.MonitoredMachine, callback
 		return id, fmt.Errorf("cnc: CNCConnect returned %d", id)
 	}
 	return id, nil
+}
+
+// subscribeVariables subscribes every node of target through the DLL's PLC bit exports.
+func (driver *dllDriver) subscribeVariables(target Target, nodes []VariableNode) (*VariableSubscription, error) {
+	return driver.bits.subscribe(target, nodes)
+}
+
+// readFanucBit reads one Fanuc PMC bit once through ReadAnyBitData and returns it (0 / 1). The
+// export answers inverted, so the bit is turned round here. It blocks until the DLL answers.
+func (driver *dllDriver) readFanucBit(ip string, port int, address PMCBitAddress) (int, error) {
+	if err := driver.fanucReadBitProc.Find(); err != nil {
+		return 0, fmt.Errorf("cnc: %w", err)
+	}
+	texts, err := cStrings(ip)
+	if err != nil {
+		return 0, err
+	}
+	result, _, _ := driver.fanucReadBitProc.Call(uintptr(unsafe.Pointer(texts[0])), uintptr(port),
+		uintptr(uint16(address.Type)), uintptr(uint16(address.Address)), uintptr(uint16(address.Bit)))
+	runtime.KeepAlive(texts)
+	switch code := int32(result); code {
+	case 1:
+		return 0, nil
+	case 0:
+		return 1, nil
+	default:
+		return 0, fmt.Errorf("cnc: %s %s:%d returned %d", fanucReadBitExport, ip, port, code)
+	}
+}
+
+// writeFanucBit writes value (0 / 1) to one Fanuc PMC bit through SetAnyBitData. It blocks until
+// the DLL answers; a FOCAS error code is returned as an error.
+func (driver *dllDriver) writeFanucBit(ip string, port int, address PMCBitAddress, value int) error {
+	if err := driver.fanucWriteBitProc.Find(); err != nil {
+		return fmt.Errorf("cnc: %w", err)
+	}
+	texts, err := cStrings(ip)
+	if err != nil {
+		return err
+	}
+	result, _, _ := driver.fanucWriteBitProc.Call(uintptr(unsafe.Pointer(texts[0])), uintptr(port),
+		uintptr(uint16(address.Type)), uintptr(uint16(address.Address)), uintptr(uint16(address.Bit)), uintptr(value))
+	runtime.KeepAlive(texts)
+	if code := int32(result); code != 0 {
+		return fmt.Errorf("cnc: %s %s:%d returned FOCAS error %d", fanucWriteBitExport, ip, port, code)
+	}
+	return nil
+}
+
+// readSiemensNode reads one Siemens node once through SiemensReadPlcNode (its own OPC UA session,
+// logged in as user) and returns its value. It blocks until the DLL answers.
+func (driver *dllDriver) readSiemensNode(ip string, port int, user, pass, nodePath string) (int, error) {
+	if err := driver.siemensReadNodeProc.Find(); err != nil {
+		return 0, fmt.Errorf("cnc: %w", err)
+	}
+	texts, err := cStrings(ip, user, pass, nodePath)
+	if err != nil {
+		return 0, err
+	}
+	result, _, _ := driver.siemensReadNodeProc.Call(uintptr(unsafe.Pointer(texts[0])), uintptr(uint16(port)),
+		uintptr(unsafe.Pointer(texts[1])), uintptr(unsafe.Pointer(texts[2])), uintptr(unsafe.Pointer(texts[3])))
+	runtime.KeepAlive(texts)
+	value := int32(result)
+	if value < 0 {
+		reason, known := siemensReadErrors[value]
+		if !known {
+			reason = "unknown error"
+		}
+		return 0, fmt.Errorf("cnc: %s %s:%d %s: %s (%d)", siemensReadNodeExport, ip, port, nodePath, reason, value)
+	}
+	return int(value), nil
+}
+
+// siemensBitOf picks one bit out of a Siemens node value, as the vendor sample does: bit 0..7 =
+// that bit of a byte / int node; bit -1 = the node itself is a bit (any value but 0 is 1).
+func siemensBitOf(value, bit int) int {
+	if bit >= 0 {
+		return (value >> bit) & 1
+	}
+	if value != 0 {
+		return 1
+	}
+	return 0
+}
+
+// cStrings converts texts to NUL-terminated C strings; a text holding a NUL byte is refused.
+func cStrings(texts ...string) ([]*byte, error) {
+	pointers := make([]*byte, len(texts))
+	for index, text := range texts {
+		pointer, err := syscall.BytePtrFromString(text)
+		if err != nil {
+			return nil, fmt.Errorf("cnc: DLL argument %d holds a NUL byte", index+1) // never the text: it may be the password
+		}
+		pointers[index] = pointer
+	}
+	return pointers, nil
 }
 
 // releaseSlot puts callbackSlot back at the end of the free list.

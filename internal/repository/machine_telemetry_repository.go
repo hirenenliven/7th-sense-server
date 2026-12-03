@@ -96,7 +96,7 @@ func mapMachineTelemetryError(operation string, err error) error {
 // the PLC node IDs page shows the default used here. A variable without a usable address comes back with an empty source and address,
 // so the collector can report it instead of dropping it silently. The machine's own address
 // (e.g. a PLC node id from the PLC node IDs screen) counts only in a source in sources too, so a
-// machine not read over OPC UA gets no plc address (no config_error on every reload).
+// machine the PLC reader does not read gets no plc address (no config_error on every reload).
 func (telemetryRepository *MachineTelemetryRepository) FindVariableConfig(ctx context.Context, machine model.MonitoredMachine, sources []string) ([]model.VariableConfig, error) {
 	query := `SELECT v.id, v.code, v.data_type, v.store_mode,
 			COALESCE(mv.deadband, v.deadband) AS deadband,

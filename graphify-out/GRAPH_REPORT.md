@@ -1,25 +1,25 @@
 # Graph Report - 7th-sense-server  (2026-12-02)
 
 ## Corpus Check
-- 405 files · ~355,259 words
+- 409 files · ~356,977 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 6 file(s) not represented in the graph (top: (none) 5, .toml 1)
 
 ## Summary
-- 3653 nodes · 34168 edges · 144 communities (122 shown, 22 thin omitted)
-- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 1546 edges (avg confidence: 0.87)
+- 3664 nodes · 34498 edges · 152 communities (132 shown, 20 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 1546 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `06edab99`
+- Built from commit: `a20216d1`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- MachineRepository
-- UserCityRepository
+- TestTelemetryLoad
+- newFilterLevelRouter
 - telemetry_load_test.go
-- ControllerRepository
+- MachineModel
 - .Validate
 - config.go
 - apidocs/main.go
@@ -27,84 +27,84 @@
 - api_helpers_test.go
 - CncMasterSnapshot (34,440 bytes, #pragma
 - AuthHandler
-- MachineModelRepository
+- Querier
 - UserCountryRepository
-- MachineModeStatus
+- plcWorker
 - worker
 - Hub
 - net/http.Request
 - mode-chart.js
-- net/http.Request
-- DowntimeReasonService
+- MachineService
+- AuthUser
 - net/http.ServeMux
-- MachinePlcVariableService
-- SendResponse
+- MachineRepository
+- run
 - §10 Diagnostics & Troubleshooting
 - OperatorTaskService
-- machine_mode.go
-- MachineTelemetryService
+- decideMachineMode
+- .GetOEE
 - Product
 - HomeDashboardResponse
-- github.com/jackc/pgx/v5/pgxpool.Pool
+- WithTransaction
 - TelemetryQueue
-- Session
+- sync.Mutex
 - Worker (internal/monitor/worker.go)
-- 0018. Machine Health X / Y / Z charts: downsampled in SQL, timed, on the machine-health routes
+- 0012. Downtime and idle reasons on a period: one table, tied to machine_mode_log
 - run
-- testing.T
+- Execute
 - BrandRepository
 - 30. Telemetry queue messages are gzip-compressed
 - 0015. Operator tasks: a shared task list, assigned per customer and machine model
-- time.Time
+- .validate
 - CncCommunication.dll API & Integration G
-- AuthService
-- createAuthTestUser
+- Connection
+- expectStatus
 - CncCommunication.dll API & Integration G
-- UserShopService
-- Querier
-- UserCellService
+- github.com/jackc/pgx/v5/pgxpool.Pool
+- 0029. Telemetry queue batches are stored with COPY
+- UserSupervisorService
 - NewError
 - Machines API (/machines)
-- LiveValue
-- UserLocationRepository
-- .GetProductionReport
+- CNC Data Collection Flow
+- UserShopService
+- Machine
 - BranchService
-- validDate
-- connection_test.go
-- Execute
-- MachineCycle
-- UserService
+- MaintenanceTaskRepository
+- MachineCycleRepository
+- newUserServices
+- CompanyProfile
+- runCatalogCRUD
 - UserLineService
-- PartService
+- executeAffected
 - UserProfileRepository
 - Test list
 - 0001. Go standard library net/http, no web framework
 - 0003. PostgreSQL with pgx and hand-written SQL
-- MachineService
-- ownCompanyCustomer
+- TestLiveData
+- Category
 - Fixed values and why they are needed
-- VariableConfig
+- newLiveTestServerWith
 - README.md
 - LiveHandler
-- Break
+- New
 - onDataCallback(ptr uintptr) uintptr
-- Machine
-- .Update
+- testDelivery
+- UserService
 - downtimeTally
-- Address
+- ProductionScheduleService
 - 0008. "Log in as customer" uses a separate session with a path-scoped cookie
 - 0020. Machine PLC node IDs: the machine's own node ID in machine_variables, default otherwise
-- MonitoredMachine
+- plcWorker
 - 31. Deployment in Windows containers on Docker Desktop
 - Event-driven data flow (no polling in client)
-- .validate
+- OEEReportResponse
 - MachineModePeriod
 - ProductionScheduleRepository
 - 0004. Opaque session token in an HttpOnly cookie
 - MachineTelemetryRepository
 - auth_tokens SHA-256 Hashed Sessions (mig
 - HolidayService
-- CNC Data Collection Flow
+- Live data — Socket.IO event contract
 - Create Customer in One Transaction (user
 - 7th-sense-server
 - LoginAsRequest
@@ -118,45 +118,53 @@
 - response.SendResponse
 - Test Auth (asTestUser, tests/auth_test.g
 - user_filters Filter Checklist
-- connection.go
+- TestMachineLocation
 - 0005. CNC collector runs inside the API process
 - 0006. Page-wise dashboard endpoints returning only chart fields
 - 0011. Ponytail plugin for Claude Code, under this repo's rules
 - ClienteleService
-- 0010. Machine access by an organization filter, worked out on every request
-- 0022. Test PLC node IDs in a short OPC UA session of their own
-- CompanyProfile
-- plc_collector_test.go
+- UserRepository
+- UserMachineFilter
+- VirtualScreenResponse
+- user_access_test.go
 - 0025. A machine is saved at one level of its customer's organization; the path above is read, not stored
 - 0007. OpenAPI 3 from swag annotations, Swagger UI behind API_DOCS, generated Postman
 - 0002. Layered architecture: handler, DTO, service, repository
 - run
 - context.Context
-- UserStateService
+- UserState
 - 0017. Machine accuracy as one shared list, managed by the superadmin
 - validDate
-- VirtualScreenResponse
-- UserRepository
-- AuthUser
-- probeNetwork
-- dllDriver
+- AxisValuesRequest
+- DowntimeReason
+- UserCellRepository
+- MachineTelemetryService
+- VariableSubscription
 - SessionRevokedError
-- .Create
-- 0026. Telemetry writes: one asynchronous commit per batch, one index less, PostgreSQL settings
+- pathID
+- .GetMachineSummaries
 - LicenceKeyService
 - ProductionReportResponse
-- UserMachineFilter
+- 0015. Operator tasks: a shared task list, assigned per customer and machine model
 - .GetDiagnostics
-- pathID
+- net/http.ResponseWriter
 - .validate
-- Decision
-- AxisValuesRequest
-- Supervisor
-- Role
+- 0014. Session modes and the login conflict, on the existing auth_tokens sessions
+- validText
+- testing.T
+- MachineModeStatus
 - 33. Report endpoints computed in Go with the dashboard rules
 - LocationRepository
-- containsID
-- filterTree
+- 0021. Read PLC variables over OPC UA with gopcua, in-process beside the CNC collector
+- 0034. Subscribe PLC variables through the CNC DLL (ReadAnyBitData / SiemensReadAnyBit), not an OPC UA library in Go
+- 0023. PLC reader: short session timeout, and read the nodes the controller has no room to monitor
+- .FindVariableConfig
+- AuthRepository
+- .Validate
+- net/http.Request
+- IdleReasonService
+- NewUserService
+- 0018. Machine Health X / Y / Z charts: downsampled in SQL, timed, on the machine-health routes
 
 ## God Nodes (most connected - your core abstractions)
 1. `Execute()` - 230 edges
@@ -175,12 +183,12 @@
   docs/CncCommunication.dll — API & Integration Guide (Go Client).pdf → .claude/CLAUDE.md
 - `Context` --references--> `LoadDriver()`  [INFERRED]
   docs/adr/0032-linux-containers-with-native-server.md → internal/cnc/cnc.go
+- `Consequences` --references--> `VariableSubscriber`  [INFERRED]
+  docs/adr/0034-plc-variables-through-dll-readanybitdata.md → internal/cnc/variable_subscription.go
 - `Step 7: Wiring, start and stop order` --references--> `Supervisor`  [INFERRED]
   docs/rabbitmq-telemetry-queue-guide.md → internal/collector/supervisor.go
-- `Step 1: ADR and configuration` --references--> `RabbitMQConfig`  [INFERRED]
-  docs/rabbitmq-telemetry-queue-guide.md → internal/config/config.go
-- `4. Socket.IO → browser` --references--> `LiveHandler`  [INFERRED]
-  docs/live-data-flow.md → internal/handler/live_handler.go
+- `Alternatives considered` --references--> `RabbitMQConfig`  [INFERRED]
+  docs/adr/0028-telemetry-queue-settings-from-env.md → internal/config/config.go
 
 ## Import Cycles
 - None detected.
@@ -194,43 +202,43 @@
 - **Struct ABI compatibility (pack(8) x86, size 34440, GOARCH=386)** — docs_cnc_communication_cncmastersnapshot, docs_cnc_communication_struct_size_assertion, docs_cnc_communication_prereq_goarch_386, docs_cnc_communication_ts_memory_panic [INFERRED 0.85]
 - **Session authentication and authorization flow** — readme_session_cookie, readme_auth_tokens_hashed, readme_per_request_session_check, readme_login_lockout, readme_csrf_cross_origin, _claude_claude_role_guards [INFERRED 0.85]
 
-## Communities (144 total, 22 thin omitted)
+## Communities (152 total, 20 thin omitted)
 
-### Community 0 - "MachineRepository"
-Cohesion: 0.16
-Nodes (7): Decision, Decision, MachineScope, OrganizationPath, accessibleMachine(), MachineRepository, mapMachineError()
+### Community 0 - "TestTelemetryLoad"
+Cohesion: 0.11
+Nodes (27): 1. What the script does, 2. Before every run, 3. Pass criteria (every test case), 4. Test cases: step up (worst case, every value changes), 5. Test cases: faster readings (only after LT-08 passes), 6. Test cases: tuning (at the first step that fell behind, or LT-07), 7. Optional: realistic load (not every value changes), 8. Manual resilience checks (with the real server, not the script) (+19 more)
 
-### Community 1 - "UserCityRepository"
-Cohesion: 0.15
-Nodes (8): CreateUserCityRequest, UpdateUserCityRequest, validateUserCity(), UserCity, UserCityRepository, mapUserCityError(), UserCityService, toUserCityResponseError()
+### Community 1 - "newFilterLevelRouter"
+Cohesion: 0.14
+Nodes (29): NewBranchHandler(), NewUserCityHandler(), NewUserCountryHandler(), NewUserHandler(), NewUserLineHandler(), NewUserLocationHandler(), NewUserShopHandler(), NewUserStateHandler() (+21 more)
 
 ### Community 2 - "telemetry_load_test.go"
-Cohesion: 0.08
-Nodes (27): Decision, newTestWriter(), runWriter(), testDelivery(), TestWriterAcksOnlyAfterSuccess(), TestWriterDeadLettersRefusedAndUndecodableReadings(), TestWriterFlushesBySize(), TestWriterFlushesByTime() (+19 more)
+Cohesion: 0.09
+Nodes (27): RabbitMQConfig, DeadLetterQueue(), declareTopology(), dial(), openChannel(), queueDeclareError(), QueueDepth(), SafeURL() (+19 more)
 
-### Community 3 - "ControllerRepository"
-Cohesion: 0.14
-Nodes (7): CreateControllerRequest, UpdateControllerRequest, validateControllerFields(), Controller, ControllerRepository, mapControllerError(), toControllerResponseError()
+### Community 3 - "MachineModel"
+Cohesion: 0.20
+Nodes (6): MachineModelRequest, MachineModel, MachineModelRepository, mapMachineModelError(), MachineModelService, toMachineModelResponseError()
 
 ### Community 4 - ".Validate"
-Cohesion: 0.20
-Nodes (12): UpdateThemeRequest, normalizeTheme(), TestCreateUserRequestValidate(), TestCreateUserRequestValidateDropsDuplicateMachines(), TestCreateUserRequestValidateNormalizes(), TestCustomerFiltersValidate(), TestUpdateThemeRequestValidate(), TestUpdateUserRequestValidateStatus() (+4 more)
+Cohesion: 0.22
+Nodes (14): CreateUserRequest, CustomerDetails, MachineFilter, UpdateUserRequest, normalizeTheme(), TestCreateUserRequestValidate(), TestCreateUserRequestValidateDropsDuplicateMachines(), TestCreateUserRequestValidateNormalizes() (+6 more)
 
 ### Community 5 - "config.go"
-Cohesion: 0.05
-Nodes (63): main(), run(), MachineSelection, 0024. Telemetry rows through a RabbitMQ queue, written in batches, Alternatives considered, Consequences, Context, Load test after migration 039 (2026-11-23) (+55 more)
+Cohesion: 0.12
+Nodes (24): MachineSelection, 0024. Telemetry rows through a RabbitMQ queue, written in batches, Alternatives considered, Consequences, Context, Load test after migration 039 (2026-11-23), Load test (Step 8), 0028. Telemetry queue tuning settings come from the environment (+16 more)
 
 ### Community 6 - "apidocs/main.go"
 Cohesion: 0.08
-Nodes (37): request, main(), EnsureCertificates(), existingCertificateExpiry(), generateCertificates(), Paths, writePEM(), Init() (+29 more)
+Nodes (37): request, Paths, main(), EnsureCertificates(), existingCertificateExpiry(), generateCertificates(), writePEM(), Init() (+29 more)
 
 ### Community 7 - "MachineModeReasonService"
-Cohesion: 0.10
-Nodes (20): 0012. Downtime and idle reasons on a period: one table, tied to machine_mode_log, Alternatives considered, Consequences, Context, Decision, CreateMachineModeReasonRequest, MachineModeReasonFields, MachineModeReasonsResponse (+12 more)
+Cohesion: 0.13
+Nodes (14): CreateMachineModeReasonRequest, MachineModeReasonFields, MachineModeReasonsResponse, UpdateMachineModeReasonRequest, MachineModeReason, ReasonPeriod, MachineModeReasonRepository, mapMachineModeReasonError() (+6 more)
 
 ### Community 8 - "api_helpers_test.go"
-Cohesion: 0.41
-Nodes (8): cncMasterSnapshot, LanguageResponse, RevokeSessionsResponse, ThemeResponse, authUserKey, loginAsKey, sessionIDKey, machineModelRecord
+Cohesion: 0.38
+Nodes (9): cncMasterSnapshot, MachineLocationFiltersResponse, RevokeSessionsResponse, authUserKey, loginAsKey, sessionIDKey, liveValues, machineModelRecord (+1 more)
 
 ### Community 9 - "CncMasterSnapshot (34,440 bytes, #pragma"
 Cohesion: 0.09
@@ -240,257 +248,261 @@ Nodes (47): CncMasterSnapshot (34,440 bytes, #pragma pack(8), x86), AbsPos ([5]f
 Cohesion: 0.10
 Nodes (16): Decision, 0009. Socket.IO live data: the collector pushes each screen's variables, checked per user, Alternatives considered, Consequences, Context, Decision, AuthHandler, isLoginAsKey() (+8 more)
 
-### Community 11 - "MachineModelRepository"
-Cohesion: 0.20
-Nodes (6): MachineModelRequest, MachineModel, MachineModelRepository, mapMachineModelError(), MachineModelService, toMachineModelResponseError()
+### Community 11 - "Querier"
+Cohesion: 0.15
+Nodes (21): Querier, NewDashboardHandler(), NewReportHandler(), NewDowntimeReasonRepository(), NewIdleReasonRepository(), NewMachineCycleRepository(), MachineHealthRepository, NewMachineHealthRepository() (+13 more)
 
 ### Community 12 - "UserCountryRepository"
-Cohesion: 0.18
-Nodes (6): CreateUserCountryRequest, UserCountry, UserCountryRepository, mapUserCountryError(), UserCountryService, toUserCountryResponseError()
+Cohesion: 0.22
+Nodes (4): CreateUserCountryRequest, UserCountry, mapUserCountryError(), toUserCountryResponseError()
+
+### Community 13 - "plcWorker"
+Cohesion: 0.13
+Nodes (9): changedReads(), previousText(), TestChangedReads(), Endpoint(), MachineStatus, backoff, plcRead, plcWorker (+1 more)
 
 ### Community 14 - "worker"
-Cohesion: 0.06
-Nodes (36): 2. All steps at a glance, 5. Connect and collect, per machine: steps 10 – 17, Retry and timing summary, Step 10 — Get ready to connect, Step 11 — Connect, a few machines at a time, Step 12 — Call the DLL's CNCConnect, Step 13 — The DLL sends data, Step 14 — The data collection loop (+28 more)
+Cohesion: 0.07
+Nodes (30): 2. All steps at a glance, 5. Connect and collect, per machine: steps 10 – 17, Known issue, Retry and timing summary, Step 10 — Get ready to connect, Step 11 — Connect, a few machines at a time, Step 14 — The data collection loop, Step 15 — Store the reading (+22 more)
 
 ### Community 15 - "Hub"
-Cohesion: 0.06
-Nodes (41): 1. Machine → DLL → server, 2. Worker → hub (before the database), 3. Hub → rooms, 4. Socket.IO → browser, Connecting the socket, Files, How the variable list works, Live data — how a machine value reaches the screen (+33 more)
+Cohesion: 0.07
+Nodes (36): 2. Worker → hub (before the database), 3. Hub → rooms, 4. Socket.IO → browser, Connecting the socket, How the variable list works, Live data — how a machine value reaches the screen, Showing a new variable on a screen, Step by step (+28 more)
 
 ### Community 16 - "net/http.Request"
 Cohesion: 0.07
-Nodes (20): BreakHandler, ClienteleHandler, DowntimeReasonHandler, HolidayHandler, IdleReasonHandler, NewIdleReasonHandler(), MachineDiagnosticsHandler, MachineHandler (+12 more)
+Nodes (17): BreakHandler, ClienteleHandler, DowntimeReasonHandler, HolidayHandler, IdleReasonHandler, MachineDiagnosticsHandler, MachineModeReasonHandler, MachinePlcVariableHandler (+9 more)
 
 ### Community 17 - "mode-chart.js"
 Cohesion: 0.10
 Nodes (64): card(), cell(), chartData(), chartRows(), countByGroup(), currentSpan(), currentWindow(), cycleData() (+56 more)
 
-### Community 18 - "net/http.Request"
-Cohesion: 0.08
-Nodes (16): ControllerHandler, axisValuesQuery(), dashboardQuery(), DashboardHandler, queryIDList(), readDashboardRequest(), MachineCycleHandler, NewMachineCycleHandler() (+8 more)
+### Community 18 - "MachineService"
+Cohesion: 0.07
+Nodes (28): Decision, Decision, Decision, PlcReaderResponse, CreateMachineRequest, MachineFields, UpdateMachineRequest, validCoordinate() (+20 more)
 
-### Community 19 - "DowntimeReasonService"
-Cohesion: 0.15
-Nodes (11): CreateDowntimeReasonRequest, DowntimeReasonFields, UpdateDowntimeReasonRequest, NewDowntimeReasonHandler(), DowntimeReason, DowntimeReasonRepository, mapDowntimeReasonError(), downtimeReasonFromFields() (+3 more)
+### Community 19 - "AuthUser"
+Cohesion: 0.25
+Nodes (8): LoginAsResponse, NewDowntimeReasonHandler(), AuthUser, companyOwner(), ownCompanyCustomer(), downtimeReasonFromFields(), DowntimeReasonService, toDowntimeReasonResponseError()
 
 ### Community 20 - "net/http.ServeMux"
 Cohesion: 0.12
 Nodes (42): Decision, RequireRole(), registerAuthRoutes(), registerBranchRoutes(), registerBrandRoutes(), registerBreakRoutes(), registerCategoryRoutes(), registerClienteleRoutes() (+34 more)
 
-### Community 21 - "MachinePlcVariableService"
-Cohesion: 0.12
-Nodes (15): PlcNodeTestResult, PlcReaderResponse, checkPlcNodeID(), MachinePlcVariableResponse, MachinePlcVariablesResponse, PlcNodeTestResponse, TestPlcNodeIDsRequest, UpdatePlcNodeIDRequest (+7 more)
+### Community 21 - "MachineRepository"
+Cohesion: 0.13
+Nodes (11): 0010. Machine access by an organization filter, worked out on every request, Alternatives considered, Consequences, Context, Decision, SeesAllCompanyMachines(), MachineScope, accessibleMachine() (+3 more)
 
-### Community 22 - "SendResponse"
-Cohesion: 0.06
-Nodes (15): validator, BranchHandler, BrandHandler, CategoryHandler, HealthHandler, LicenceKeyHandler, MachineAccuracyHandler, NewMachineAccuracyHandler() (+7 more)
+### Community 22 - "run"
+Cohesion: 0.43
+Nodes (4): connectFanucCounter(), main(), run(), fanucCounter
 
 ### Community 23 - "§10 Diagnostics & Troubleshooting"
 Cohesion: 0.12
 Nodes (24): Check mode: go run sinumerik_client.go check (OPC UA node existence report), Go Client (sinumerik_client.go, callback -> copy -> render), Prerequisite: 32-bit x86 DLL, compile Go with GOARCH=386, Prerequisite: SIEMENS_USER / SIEMENS_PASS env vars before CNCConnect, Run: go run sinumerik_client.go (live dashboard), §3.1 Environment & Prerequisites, §8 Running the Go Client, §10 Diagnostics & Troubleshooting (+16 more)
 
 ### Community 24 - "OperatorTaskService"
-Cohesion: 0.09
-Nodes (17): CreateMaintenanceTaskRequest, CreateOperatorTaskRequest, OperatorTaskFields, UpdateMaintenanceTaskRequest, UpdateOperatorTaskRequest, MaintenanceTask, OperatorTask, MaintenanceTaskRepository (+9 more)
+Cohesion: 0.19
+Nodes (9): CreateOperatorTaskRequest, OperatorTaskFields, UpdateOperatorTaskRequest, OperatorTask, OperatorTaskRepository, mapOperatorTaskError(), OperatorTaskService, operatorTaskFromFields() (+1 more)
 
-### Community 25 - "machine_mode.go"
+### Community 25 - "decideMachineMode"
 Cohesion: 0.15
 Nodes (20): decideMachineMode(), holdReason(), machineStateFromReading(), numberingEngine(), programStateFromProcStatus(), ncReading(), TestDecideMachineMode(), TestDecideMachineModeConditions() (+12 more)
 
-### Community 26 - "MachineTelemetryService"
-Cohesion: 0.11
-Nodes (8): Decision, 4. Find the machines: steps 5 – 9, Step 5 — Prepare the database, Step 7 — Listen for database changes, Step 8 — Load all active machines, ListenForDatabaseNotifications(), MachineTelemetryService, toMachineTelemetryResponseError()
+### Community 26 - ".GetOEE"
+Cohesion: 0.17
+Nodes (11): Decision, FinishCyclesSummary, FinishedCycle, CycleCountRow, DashboardRequest, FinishCyclesResponse, OEEResponse, NewFinishCyclesSummary() (+3 more)
 
 ### Community 27 - "Product"
 Cohesion: 0.16
 Nodes (9): CreateProductRequest, UpdateProductRequest, validateProductFields(), Product, ProductRepository, mapProductError(), ProductService, productImageOrDefault() (+1 more)
 
 ### Community 28 - "HomeDashboardResponse"
-Cohesion: 0.07
-Nodes (29): HomeCycles, HomeFleet, HomeMachine, HomePlan, HomeTime, ReportOEEDay, ReportOEEMachine, ReportOEEShift (+21 more)
+Cohesion: 0.12
+Nodes (22): HomeAlarm, HomeCycles, HomeFleet, HomeMachine, HomePlan, HomeTime, HomeDashboardResponse, HomeHour (+14 more)
 
-### Community 29 - "github.com/jackc/pgx/v5/pgxpool.Pool"
-Cohesion: 0.08
-Nodes (25): WithTransaction(), uniquePositiveIDs(), clockMinutes(), CreateShiftRequest, ShiftFields, UpdateShiftRequest, MinutesBetween(), validWorkingDays() (+17 more)
+### Community 29 - "WithTransaction"
+Cohesion: 0.07
+Nodes (30): WithTransaction(), BreakFields, CreateBreakRequest, UpdateBreakRequest, clockMinutes(), CreateShiftRequest, ShiftFields, UpdateShiftRequest (+22 more)
 
 ### Community 30 - "TelemetryQueue"
-Cohesion: 0.08
-Nodes (23): 30. Telemetry queue messages are gzip-compressed, Alternatives considered, Consequences, Context, Decision, Status, TelemetryReading, TelemetryQueue (+15 more)
+Cohesion: 0.04
+Nodes (51): 0026. Telemetry writes: one asynchronous commit per batch, one index less, PostgreSQL settings, Alternatives considered, Consequences, Context, Measurements (this PC, PostgreSQL alone, 200 batches × 5,000 values, insert + upsert), 30. Telemetry queue messages are gzip-compressed, Alternatives considered, Consequences (+43 more)
 
-### Community 31 - "Session"
-Cohesion: 0.14
-Nodes (9): describeDevice(), SessionConflictResponse, SessionResponse, NewSessionResponse(), NewSessionResponses(), Session, SessionService, toSessionResponseError() (+1 more)
+### Community 31 - "sync.Mutex"
+Cohesion: 0.06
+Nodes (23): Decision, LoginRequest, describeDevice(), SessionClient, SessionConflictResponse, SessionResponse, NewSessionResponse(), NewSessionResponses() (+15 more)
 
 ### Community 32 - "Worker (internal/monitor/worker.go)"
 Cohesion: 0.06
 Nodes (29): CNC Data Collection (in-process), writeLog CNC Log Types and Switches, .env Configuration (internal/config), Health Mode History API (public), 7th Sense Server Claude Context, response.SendResponse Format, User CRUD Golden Reference, CncCommunication.dll (32-bit vendor DLL) (+21 more)
 
-### Community 33 - "0018. Machine Health X / Y / Z charts: downsampled in SQL, timed, on the machine-health routes"
-Cohesion: 0.18
-Nodes (9): 0018. Machine Health X / Y / Z charts: downsampled in SQL, timed, on the machine-health routes, Alternatives considered, Consequences, Context, 0019. Axis values: every stored value when it fits, and zoom by loading the window again, Alternatives considered, Consequences, Context (+1 more)
+### Community 33 - "0012. Downtime and idle reasons on a period: one table, tied to machine_mode_log"
+Cohesion: 0.33
+Nodes (5): 0012. Downtime and idle reasons on a period: one table, tied to machine_mode_log, Alternatives considered, Consequences, Context, Decision
 
 ### Community 34 - "run"
-Cohesion: 0.05
-Nodes (111): run(), Handler(), NewBranchHandler(), NewBrandHandler(), NewBreakHandler(), NewCategoryHandler(), NewClienteleHandler(), NewControllerHandler() (+103 more)
+Cohesion: 0.11
+Nodes (42): run(), NewBrandHandler(), NewBreakHandler(), NewCategoryHandler(), NewClienteleHandler(), NewControllerHandler(), NewHolidayHandler(), NewMachineModelHandler() (+34 more)
 
-### Community 35 - "testing.T"
-Cohesion: 0.07
-Nodes (110): TestSnapshotModeFieldOffsets(), TestSnapshotSize(), WithAuthUser(), NewUserSupervisorRepository(), decodeData(), expectStatus(), newCatalogRouter(), runCatalogCRUD() (+102 more)
+### Community 35 - "Execute"
+Cohesion: 0.15
+Nodes (4): Execute(), AxisVariable, ClienteleRepository, mapClienteleError()
 
 ### Community 36 - "BrandRepository"
-Cohesion: 0.10
-Nodes (11): CreateBrandRequest, UpdateBrandRequest, validateCatalogFields(), CreateCategoryRequest, UpdateCategoryRequest, Category, CategoryRepository, mapCategoryError() (+3 more)
+Cohesion: 0.07
+Nodes (18): CreateBrandRequest, UpdateBrandRequest, validateCatalogFields(), CreateCategoryRequest, UpdateCategoryRequest, CreateControllerRequest, UpdateControllerRequest, validateControllerFields() (+10 more)
 
 ### Community 37 - "30. Telemetry queue messages are gzip-compressed"
 Cohesion: 0.22
 Nodes (9): 2026-11-26: 40,000 values/s target (ADR 0030), 2026-11-26: ceiling check, 5 minutes at 60,000 values/s, 2026-11-26: verification run, 5 minutes at 40,000 values/s, `.env` settings these results used, How to read the result, How to run, Results log, Telemetry load test results (+1 more)
 
 ### Community 38 - "0015. Operator tasks: a shared task list, assigned per customer and machine model"
-Cohesion: 0.18
-Nodes (9): 0015. Operator tasks: a shared task list, assigned per customer and machine model, Alternatives considered, Consequences, Context, 0016. A Task List screen for the operator tasks' master list, Alternatives considered, Consequences, Context (+1 more)
+Cohesion: 0.29
+Nodes (5): 0016. A Task List screen for the operator tasks' master list, Alternatives considered, Consequences, Context, Decision
 
-### Community 39 - "time.Time"
-Cohesion: 0.08
-Nodes (26): Decision, AxisPoint, HomeAlarm, ModeTotalsResponse, NewHomeAlarm(), MachineNetworkResponse, AxisBucketSeconds(), FindAxisSet() (+18 more)
+### Community 39 - ".validate"
+Cohesion: 0.47
+Nodes (3): CreateHolidayRequest, HolidayFields, UpdateHolidayRequest
 
 ### Community 40 - "CncCommunication.dll API & Integration G"
 Cohesion: 0.22
 Nodes (18): CncCommunication.dll (C++ core runtime, x86, OPC UA inside), Fanuc profile (engine 1, port 8193, Fwlib32.dll + fwlibe1.dll), Fwlib32.dll (Fanuc FOCAS2), fwlibe1.dll (Fanuc FOCAS2), libcrypto-3.dll (OpenSSL), libssl-3.dll (OpenSSL), Engine 1: Fanuc (FOCAS2 Ethernet, fwlib32), OPC UA (Siemens transport, port 4840) (+10 more)
 
-### Community 41 - "AuthService"
+### Community 41 - "Connection"
 Cohesion: 0.08
-Nodes (26): 0014. Session modes and the login conflict, on the existing auth_tokens sessions, Alternatives considered, Consequences, Context, Decision, SessionConfig, LoginRequest, SessionClient (+18 more)
+Nodes (20): dllDriver, slot, Step 12 — Call the DLL's CNCConnect, Step 13 — The DLL sends data, Step 17 — Disconnect and try again, Step 2 — Load the DLL, 1. Machine → DLL → server, Connection (+12 more)
 
-### Community 42 - "createAuthTestUser"
-Cohesion: 0.15
-Nodes (28): authRequest(), createAuthTestUser(), login(), newAuthRouter(), sessionCookieOf(), TestAuthentication(), dialLive(), newLiveTestServer() (+20 more)
+### Community 42 - "expectStatus"
+Cohesion: 0.12
+Nodes (56): NewMachineHandler(), CrossOrigin(), Logger(), Recoverer(), asTestUser(), decodeData(), expectStatus(), uniqueSuffix() (+48 more)
 
 ### Community 43 - "CncCommunication.dll API & Integration G"
 Cohesion: 0.13
 Nodes (23): client_cert.der/.pem (X.509 client cert for Siemens OPC UA), client_key.der/.pem (client private key), CNCConnect param machineType (int32 engine id, see §4.2), Engine 0: Simulator (local loopback mock engine), Engine 2: Siemens (Sinumerik OPC UA, active profile), Engine 3: Syntec (Open API / TCP), Engine 4: Mitsubishi (driver not specified), Machine identifier mapping (engine id enum 0-4) (+15 more)
 
-### Community 44 - "UserShopService"
-Cohesion: 0.16
-Nodes (8): CreateUserShopRequest, UpdateUserShopRequest, validateUserShop(), UserShop, UserShopRepository, mapUserShopError(), UserShopService, toUserShopResponseError()
+### Community 44 - "github.com/jackc/pgx/v5/pgxpool.Pool"
+Cohesion: 0.17
+Nodes (15): main(), run(), Supervisor, Decision, 0027. Telemetry queue under overload: larger confirm groups, the writers' own database pool; the 2 lakh values/s ceiling, Alternatives considered (each needs a decision first), Consequences, Context (+7 more)
 
-### Community 45 - "Querier"
-Cohesion: 0.21
-Nodes (16): Querier, NewAddressRepository(), NewCompanyProfileRepository(), NewUserMachineAccessRepository(), NewUserMachineFilterRepository(), NewUserProfileRepository(), NewAddressService(), NewCompanyProfileService() (+8 more)
+### Community 45 - "0029. Telemetry queue batches are stored with COPY"
+Cohesion: 0.50
+Nodes (4): 0029. Telemetry queue batches are stored with COPY, Alternatives considered, Consequences, Context
 
-### Community 46 - "UserCellService"
-Cohesion: 0.08
-Nodes (19): CreateUserCellRequest, UpdateUserCellRequest, validateUserCell(), CreateUserSupervisorRequest, UpdateUserSupervisorRequest, validateUserSupervisor(), UserCell, UserSupervisor (+11 more)
+### Community 46 - "UserSupervisorService"
+Cohesion: 0.09
+Nodes (17): CreateUserCellRequest, UpdateUserCellRequest, validateUserCell(), CreateUserSupervisorRequest, UpdateUserSupervisorRequest, validateUserSupervisor(), NewUserCellHandler(), NewUserSupervisorHandler() (+9 more)
 
 ### Community 47 - "NewError"
-Cohesion: 0.15
-Nodes (11): CreateAddressRequest, UpdateAddressRequest, UpdateLanguageRequest, UpdateLicenceKeyRequest, validDuration(), ValidLicenceKey(), NewError(), newResponse() (+3 more)
+Cohesion: 0.09
+Nodes (21): CreateAddressRequest, UpdateAddressRequest, UpdateLanguageRequest, UpdateLicenceKeyRequest, validDuration(), ValidLicenceKey(), CreateProductionScheduleRequest, ProductionScheduleFields (+13 more)
 
 ### Community 48 - "Machines API (/machines)"
 Cohesion: 0.16
 Nodes (18): Clienteles API, Company Scope (companyOwner / ownCompanyCustomer), Current User API (/me theme, language), Customer Display Names (customerName / companyName), Holidays API, Licence Keys API, Machine Catalog Brand-Controller-Model, Machines API (/machines) (+10 more)
 
-### Community 49 - "LiveValue"
-Cohesion: 0.10
-Nodes (23): 1. Why, and what today looks like, 2. Scope, 3. Design decisions (put these in the ADR), 4. Step-by-step, 5. Later, not in this task, 6. Rules the implementer must keep, RabbitMQ telemetry queue: step-by-step implementation guide, Step 10: Documentation (same task, before saying done) (+15 more)
+### Community 49 - "CNC Data Collection Flow"
+Cohesion: 0.11
+Nodes (16): 1. The big picture, 3. Startup: steps 1 – 4, 6. When data is edited: step 18, 7. Shutdown: steps 19 – 20, 8. Reference, 9. Data Reading Flow (Function Names Only), docs/cnc-communication.md, CNC Data Collection Flow (+8 more)
 
-### Community 50 - "UserLocationRepository"
+### Community 50 - "UserShopService"
 Cohesion: 0.15
-Nodes (8): CreateUserLocationRequest, UpdateUserLocationRequest, validateUserLocation(), UserLocation, UserLocationRepository, mapUserLocationError(), UserLocationService, toUserLocationResponseError()
+Nodes (8): CreateUserShopRequest, UpdateUserShopRequest, validateUserShop(), UserShop, UserShopRepository, mapUserShopError(), UserShopService, toUserShopResponseError()
 
-### Community 51 - ".GetProductionReport"
+### Community 51 - "Machine"
 Cohesion: 0.17
-Nodes (15): Decision, ReportRequest, NewReportMachine(), sortedKeys(), addPartCycle(), addPrograms(), addShiftCycle(), ReportService (+7 more)
+Nodes (12): Decision, AxisBucketSeconds(), ReportRequest, Machine, ReasonSpan, currentMode(), DashboardService, addPrograms() (+4 more)
 
 ### Community 52 - "BranchService"
+Cohesion: 0.05
+Nodes (27): CreateBranchRequest, UpdateBranchRequest, validateBranchFields(), CreateUserCityRequest, UpdateUserCityRequest, validateUserCity(), CreateUserLocationRequest, UpdateUserLocationRequest (+19 more)
+
+### Community 53 - "MaintenanceTaskRepository"
 Cohesion: 0.14
-Nodes (9): CreateBranchRequest, UpdateBranchRequest, validateBranchFields(), Branch, BranchRepository, mapBranchError(), cityOwner(), BranchService (+1 more)
+Nodes (6): CreateMaintenanceTaskRequest, UpdateMaintenanceTaskRequest, MaintenanceTask, MaintenanceTaskRepository, mapMaintenanceTaskError(), toMaintenanceTaskResponseError()
 
-### Community 53 - "validDate"
-Cohesion: 0.19
-Nodes (12): CreateProductionScheduleRequest, ProductionScheduleFields, ProductionScheduleItemFields, UpdateProductionScheduleRequest, ScheduleDay(), checkJobsOverlap(), saveScheduleItems(), scheduleDetails() (+4 more)
+### Community 54 - "MachineCycleRepository"
+Cohesion: 0.12
+Nodes (11): One running cycle per machine, MachineCyclesResponse, NewMachineCycleHandler(), CycleJob, MachineCycle, JobProgress, MachineCycleRepository, mapMachineCycleError() (+3 more)
 
-### Community 54 - "connection_test.go"
-Cohesion: 0.15
-Nodes (9): TestPolledChanges(), startTestServer(), TestConnectionSubscribe(), TestValueOf(), Value, scalarValueOf(), ValueOf(), plcValueOf() (+1 more)
+### Community 55 - "newUserServices"
+Cohesion: 0.21
+Nodes (9): Address, AddressRepository, mapAddressError(), NewAddressRepository(), NewAddressService(), toAddressResponseError(), newUserServices(), AddressService (+1 more)
 
-### Community 55 - "Execute"
-Cohesion: 0.16
-Nodes (6): Execute(), Brand, SessionState, AuthRepository, mapAuthError(), mapBrandError()
+### Community 56 - "CompanyProfile"
+Cohesion: 0.23
+Nodes (8): CompanyProfile, CompanyProfileRepository, mapCompanyProfileError(), NewCompanyProfileRepository(), NewCompanyProfileService(), toCompanyProfileResponseError(), CompanyProfileService, TestCompanyProfileCRUD()
 
-### Community 56 - "MachineCycle"
-Cohesion: 0.15
-Nodes (8): MachineCyclesResponse, CycleJob, MachineCycle, MachineCycleRepository, mapMachineCycleError(), MachineCycleService, sameID(), toMachineCycleResponseError()
-
-### Community 57 - "UserService"
-Cohesion: 0.15
-Nodes (9): MachineFilter, UserListFilter, UserResponse, AssignableRoles(), CanAssignRole(), SeesAllCompanyMachines(), canSee(), UserService (+1 more)
+### Community 57 - "runCatalogCRUD"
+Cohesion: 0.23
+Nodes (15): containsID(), newCatalogRouter(), runCatalogCRUD(), createTestRecord(), TestBrandCRUD(), TestCategoryCRUD(), TestControllerBrand(), TestControllerCRUD() (+7 more)
 
 ### Community 58 - "UserLineService"
-Cohesion: 0.16
+Cohesion: 0.15
 Nodes (8): CreateUserLineRequest, UpdateUserLineRequest, validateUserLine(), UserLine, UserLineRepository, mapUserLineError(), UserLineService, toUserLineResponseError()
 
-### Community 59 - "PartService"
-Cohesion: 0.05
-Nodes (29): Decision, PartProcessFields, PartSubProgramFields, MachineAccuracyRequest, CreatePartRequest, PartFields, UpdatePartRequest, UploadPartDrawingRequest (+21 more)
+### Community 59 - "executeAffected"
+Cohesion: 0.06
+Nodes (28): PartProcessFields, PartSubProgramFields, MachineAccuracyRequest, CreatePartRequest, PartFields, UpdatePartRequest, ValidPartDrawingFile(), NewMachineAccuracyHandler() (+20 more)
 
 ### Community 60 - "UserProfileRepository"
-Cohesion: 0.19
-Nodes (5): UserProfile, UserProfileRepository, mapProfileError(), toUserProfileResponseError(), UserProfileService
+Cohesion: 0.14
+Nodes (10): UserProfile, UserProfileRepository, mapProfileError(), NewUserProfileRepository(), NewUserProfileService(), toUserProfileResponseError(), UserProfileService, sameClock() (+2 more)
 
 ### Community 61 - "Test list"
 Cohesion: 0.05
-Nodes (39): 1. The rows are consistent (SQL, no machine needed), 2. The rows agree with the mode log (SQL), 3. The raw signals around one cycle (telemetry and logs), 4. At the machine (floor test), Before the tests (once), Check query, Completed, Floor tests on the HUMA panel (Fanuc) (+31 more)
+Nodes (38): 1. The rows are consistent (SQL, no machine needed), 2. The rows agree with the mode log (SQL), 3. The raw signals around one cycle (telemetry and logs), 4. At the machine (floor test), Before the tests (once), Check query, Completed, Floor tests on the HUMA panel (Fanuc) (+30 more)
 
 ### Community 62 - "0001. Go standard library net/http, no web framework"
-Cohesion: 0.33
-Nodes (5): 0001. Go standard library net/http, no web framework, Alternatives considered, Consequences, Context, Decision
+Cohesion: 0.29
+Nodes (6): 0001. Go standard library net/http, no web framework, Alternatives considered, Consequences, Context, Decision, Chain()
 
 ### Community 63 - "0003. PostgreSQL with pgx and hand-written SQL"
 Cohesion: 0.33
 Nodes (5): 0003. PostgreSQL with pgx and hand-written SQL, Alternatives considered, Consequences, Context, Decision
 
-### Community 64 - "MachineService"
-Cohesion: 0.16
-Nodes (13): MachineModeHistoryResponse, MachineModeTotal, NewHealthHandler(), SortOrganizationLevels(), HealthService, modeTotals(), NewHealthService(), asInvalidSelection() (+5 more)
+### Community 64 - "TestLiveData"
+Cohesion: 0.25
+Nodes (6): dialLive(), newLiveTestServer(), TestLiveData(), liveTestClient, liveTestEvent, liveTestServer
 
-### Community 65 - "ownCompanyCustomer"
-Cohesion: 0.23
-Nodes (8): IdleReason, IdleReasonRepository, mapIdleReasonError(), ownCompanyCustomer(), IdleReasonService, idleReasonFromFields(), NewIdleReasonService(), toIdleReasonResponseError()
+### Community 65 - "Category"
+Cohesion: 0.25
+Nodes (5): Category, CategoryRepository, mapCategoryError(), CategoryService, toCategoryResponseError()
 
 ### Community 66 - "Fixed values and why they are needed"
 Cohesion: 0.29
 Nodes (7): `CNC_CYCLE_MAX_HOURS` (24 hours), `CNC_STALE_SEC` (30 s) and `CNC_QUIET_SEC` (300 s), `cycleCounterGrace` and `cycleStartGrace` (5 seconds each), `emergencyResetGrace` (2 seconds), Fixed values and why they are needed, `loopMinimumDropFraction` (0.5), `maxPartCountStep` (1)
 
-### Community 67 - "VariableConfig"
-Cohesion: 0.24
-Nodes (7): VariableConfig, formatPreviousValue(), formatValue(), newValueChangeLog(), boundVariable, valueChange, valueChangeLog
+### Community 67 - "newLiveTestServerWith"
+Cohesion: 0.30
+Nodes (11): SessionConfig, NewAuthHandler(), NewLiveHandler(), NewSessionHandler(), Authenticate(), NewAuthRepository(), AuthService, NewAuthService() (+3 more)
 
 ### Community 69 - "LiveHandler"
 Cohesion: 0.09
-Nodes (15): Browser → server, liveSocket, liveSubscription, LiveSessionExpired, closeLiveSocket(), decodeLiveMessage(), LiveHandler, isSameOrigin() (+7 more)
+Nodes (15): liveSocket, liveSubscription, LiveSessionExpired, channelRoom(), closeLiveSocket(), decodeLiveMessage(), LiveHandler, isSameOrigin() (+7 more)
 
-### Community 70 - "Break"
-Cohesion: 0.26
-Nodes (7): BreakFields, CreateBreakRequest, UpdateBreakRequest, Break, breakFromFields(), BreakService, toBreakResponseError()
+### Community 70 - "New"
+Cohesion: 0.23
+Nodes (13): NewLicenceKeyHandler(), NewMachineModeReasonHandler(), NewProductionScheduleHandler(), Middleware, NewLicenceKeyRepository(), NewMachineDiagnosticsRepository(), New(), NewLicenceKeyService() (+5 more)
 
 ### Community 71 - "onDataCallback(ptr uintptr) uintptr"
 Cohesion: 0.14
 Nodes (21): Package-level callback singletons (syscall.NewCallback), CNCConnect(ip, port, dataCb, errCb, machineType) int32, CNCConnect param dataCb (uintptr stdcall OnData(const CncMasterSnapshot*)), CNCConnect param errCb (uintptr stdcall OnErr(int32 code, const char* msg)), CNCConnect param ip (const char*, ANSI NUL-terminated), CNCConnect param port (int32, e.g. 4840), CNCdisconnect(machineId int32), CncCommunication.dll API & Integration Guide (Go Client) - text version (+13 more)
 
-### Community 72 - "Machine"
-Cohesion: 0.13
-Nodes (21): Context, CycleCountRow, DashboardRequest, MachineTimeRow, Machine, OpenModePeriod, clipWindows(), currentMode() (+13 more)
+### Community 72 - "testDelivery"
+Cohesion: 0.42
+Nodes (10): newTestWriter(), runWriter(), testDelivery(), TestWriterAcksOnlyAfterSuccess(), TestWriterDeadLettersRefusedAndUndecodableReadings(), TestWriterFlushesBySize(), TestWriterFlushesByTime(), TestWriterWritesLastBatchAtStop() (+2 more)
 
-### Community 73 - ".Update"
-Cohesion: 0.22
-Nodes (12): CreateUserRequest, CustomerDetails, UpdateUserRequest, isTimeZone(), isWebsite(), normalizeFilters(), ParseDayStart(), TestParseDayStart() (+4 more)
+### Community 73 - "UserService"
+Cohesion: 0.17
+Nodes (13): UserResponse, ParseDayStart(), TestParseDayStart(), AssignableRoles(), CanAssignRole(), canSee(), companyProfileFrom(), UserService (+5 more)
 
 ### Community 74 - "downtimeTally"
-Cohesion: 0.23
-Nodes (13): ReportMachine, ReportModeTime, DowntimeReportMachine, DowntimeReportResponse, DowntimeReportSummary, ReportReason, ReportStop, ReportTimeDay (+5 more)
+Cohesion: 0.20
+Nodes (15): ReportMachine, ReportModeTime, DowntimeReportMachine, DowntimeReportResponse, DowntimeReportSummary, ReportReason, ReportStop, ReportTimeDay (+7 more)
 
-### Community 75 - "Address"
-Cohesion: 0.24
-Nodes (6): Address, AddressRepository, mapAddressError(), toAddressResponseError(), primaryAddress(), AddressService
+### Community 75 - "ProductionScheduleService"
+Cohesion: 0.40
+Nodes (6): ProductionSchedule, ProductionScheduleService, saveScheduleItems(), scheduleDetails(), scheduleFromFields(), toProductionScheduleResponseError()
 
 ### Community 76 - "0008. "Log in as customer" uses a separate session with a path-scoped cookie"
 Cohesion: 0.40
@@ -500,9 +512,9 @@ Nodes (4): 0008. "Log in as customer" uses a separate session with a path-scoped
 Cohesion: 0.33
 Nodes (5): 0020. Machine PLC node IDs: the machine's own node ID in machine_variables, default otherwise, Alternatives considered, Consequences, Context, Decision
 
-### Community 78 - "MonitoredMachine"
+### Community 78 - "plcWorker"
 Cohesion: 0.10
-Nodes (21): Log lines (in `logs/app.log`, search for the message), Step 18 — React to machine and variable changes, Step 20 — Stop the workers and mark machines offline, Step 3 — Run the collector in the background, Step 6 — Record the start and begin following the database, Step 9 — Start one worker per machine, Driver, CNCLogSettings (+13 more)
+Nodes (22): 4. Find the machines: steps 5 – 9, Log lines (in `logs/app.log`, search for the message), Step 18 — React to machine and variable changes, Step 20 — Stop the workers and mark machines offline, Step 3 — Run the collector in the background, Step 6 — Record the start and begin following the database, Step 7 — Listen for database changes, Step 8 — Load all active machines (+14 more)
 
 ### Community 79 - "31. Deployment in Windows containers on Docker Desktop"
 Cohesion: 0.15
@@ -512,41 +524,41 @@ Nodes (11): 31. Deployment in Windows containers on Docker Desktop, Alternatives
 Cohesion: 0.48
 Nodes (5): Flow 1: load DLL, register two stdcall callbacks (syscall.NewCallback), Flow 2: CNCConnect starts DLL background worker thread, Flow 3: worker polls controller, assembles snapshot, invokes data callback, Flow 4: callback copies payload, signals renderer via buffered channel, Flow 5: main goroutine renders live ANSI dashboard
 
-### Community 81 - ".validate"
-Cohesion: 0.47
-Nodes (3): CreateIdleReasonRequest, IdleReasonFields, UpdateIdleReasonRequest
+### Community 81 - "OEEReportResponse"
+Cohesion: 0.48
+Nodes (7): ReportOEEDay, ReportOEEMachine, ReportOEEShift, OEEReportResponse, ReportOEE, NewReportOEE(), reportOEE()
 
 ### Community 82 - "MachineModePeriod"
-Cohesion: 0.27
-Nodes (8): TimelinePeriod, ModeTimelineResponse, NewTimelinePeriod(), MachineModePeriod, maxTime(), minTime(), overlapSeconds(), periodSpan()
+Cohesion: 0.14
+Nodes (20): Context, TimelinePeriod, MachineTimeRow, ModeTimelineResponse, NewTimelinePeriod(), MachineModeHistoryResponse, MachineModeTotal, MachineModePeriod (+12 more)
 
 ### Community 83 - "ProductionScheduleRepository"
-Cohesion: 0.12
-Nodes (7): MachineDayQuantity, MachineQuantity, OperatorJob, ProductionSchedule, ProductionScheduleItem, ProductionScheduleRepository, mapProductionScheduleError()
+Cohesion: 0.13
+Nodes (5): MachineDayQuantity, MachineQuantity, ProductionScheduleItem, ProductionScheduleRepository, mapProductionScheduleError()
 
 ### Community 84 - "0004. Opaque session token in an HttpOnly cookie"
 Cohesion: 0.40
 Nodes (4): 0004. Opaque session token in an HttpOnly cookie, Alternatives considered, Consequences, Context
 
 ### Community 85 - "MachineTelemetryRepository"
-Cohesion: 0.10
-Nodes (9): Decision, MachineEvent, MachineLiveStatus, ModeChange, MachineTelemetryRepository, mapMachineTelemetryError(), mapTelemetryError(), execute() (+1 more)
+Cohesion: 0.06
+Nodes (17): Decision, Decision, Step 5 — Prepare the database, ModeTotalsResponse, AlarmCount, MachineEvent, MachineLiveStatus, ModeChange (+9 more)
 
 ### Community 86 - "auth_tokens SHA-256 Hashed Sessions (mig"
 Cohesion: 0.67
 Nodes (3): auth_tokens SHA-256 Hashed Sessions (migration 014), Per-Request Session and User Re-check, ts_session Cookie (HttpOnly, SameSite=Strict)
 
 ### Community 88 - "HolidayService"
-Cohesion: 0.16
-Nodes (10): CreateHolidayRequest, HolidayFields, UpdateHolidayRequest, Holiday, HolidayRepository, mapHolidayError(), HolidayService, holidayFromFields() (+2 more)
+Cohesion: 0.22
+Nodes (7): Holiday, HolidayRepository, mapHolidayError(), HolidayService, holidayFromFields(), toHolidayResponseError(), optionalText()
 
-### Community 89 - "CNC Data Collection Flow"
-Cohesion: 0.08
-Nodes (22): 1. The big picture, 6. When data is edited: step 18, 7. Shutdown: steps 19 – 20, 8. Reference, 9. Data Reading Flow (Function Names Only), docs/cnc-communication.md, CNC Data Collection Flow, Events in `machine_events` (+14 more)
+### Community 89 - "Live data — Socket.IO event contract"
+Cohesion: 0.18
+Nodes (8): Adding a variable to a screen, Browser → server, Connecting, Live data — Socket.IO event contract, Ordering, Rooms (server side), Server → browser, Settings
 
-### Community 104 - "connection.go"
-Cohesion: 0.07
-Nodes (24): 0023. PLC reader: short session timeout, and read the nodes the controller has no room to monitor, Alternatives considered, Consequences, Context, Decision, polledChanges(), previousText(), changeOf() (+16 more)
+### Community 104 - "TestMachineLocation"
+Cohesion: 0.20
+Nodes (11): locationRecord, createLocatedMachine(), equalID(), locationBody(), newOrganizationFixture(), savedLevel(), setCustomerFilters(), TestMachineLocation() (+3 more)
 
 ### Community 105 - "0005. CNC collector runs inside the API process"
 Cohesion: 0.33
@@ -561,24 +573,24 @@ Cohesion: 0.33
 Nodes (5): 0011. Ponytail plugin for Claude Code, under this repo's rules, Alternatives considered, Consequences, Context, Decision
 
 ### Community 108 - "ClienteleService"
-Cohesion: 0.18
-Nodes (7): Clientele, ClienteleRepository, mapClienteleError(), clienteleFromFields(), ClienteleService, NewClienteleService(), toClienteleResponseError()
+Cohesion: 0.21
+Nodes (8): ClienteleFields, CreateClienteleRequest, UpdateClienteleRequest, validClienteleEmail(), Clientele, clienteleFromFields(), ClienteleService, toClienteleResponseError()
 
-### Community 109 - "0010. Machine access by an organization filter, worked out on every request"
-Cohesion: 0.40
-Nodes (4): 0010. Machine access by an organization filter, worked out on every request, Alternatives considered, Consequences, Context
+### Community 109 - "UserRepository"
+Cohesion: 0.31
+Nodes (4): UserListFilter, User, UserRepository, mapUserError()
 
-### Community 110 - "0022. Test PLC node IDs in a short OPC UA session of their own"
-Cohesion: 0.40
-Nodes (4): 0022. Test PLC node IDs in a short OPC UA session of their own, Alternatives considered, Consequences, Context
+### Community 110 - "UserMachineFilter"
+Cohesion: 0.24
+Nodes (6): UserMachineFilter, UserMachineFilterRepository, NewUserMachineFilterRepository(), userAccess, userServices, userAccess
 
-### Community 111 - "CompanyProfile"
-Cohesion: 0.28
-Nodes (5): CompanyProfile, CompanyProfileRepository, mapCompanyProfileError(), toCompanyProfileResponseError(), CompanyProfileService
+### Community 111 - "VirtualScreenResponse"
+Cohesion: 0.25
+Nodes (6): VirtualScreenCycle, VirtualScreenLive, VirtualScreenResponse, NewVirtualScreenLive(), LiveVariable, MachineAlarm
 
-### Community 112 - "plc_collector_test.go"
-Cohesion: 0.34
-Nodes (8): LicenceKeyDuration, LiveAccessChanged, LiveUnsubscribeRequest, MachineLocationFiltersResponse, licenceKeyDurations(), Envelope, liveValues, subscribeAnswer
+### Community 112 - "user_access_test.go"
+Cohesion: 0.35
+Nodes (7): LanguageResponse, LicenceKeyDuration, LiveAccessChanged, LiveUnsubscribeRequest, ThemeResponse, licenceKeyDurations(), Envelope
 
 ### Community 113 - "0025. A machine is saved at one level of its customer's organization; the path above is read, not stored"
 Cohesion: 0.40
@@ -597,84 +609,84 @@ Cohesion: 0.36
 Nodes (10): checkNotTaken(), createSuperadmin(), ensureProfile(), execute(), main(), parseFlags(), run(), superadminRoleID() (+2 more)
 
 ### Community 117 - "context.Context"
-Cohesion: 0.13
-Nodes (4): SessionUser, levelHasMachines(), SessionRepository, levelInMachineFilter()
+Cohesion: 0.14
+Nodes (4): ListenForDatabaseNotifications(), levelHasMachines(), SessionRepository, levelInMachineFilter()
 
-### Community 118 - "UserStateService"
-Cohesion: 0.18
-Nodes (7): CreateUserStateRequest, validateUserState(), UserState, UserStateRepository, mapUserStateError(), UserStateService, toUserStateResponseError()
+### Community 118 - "UserState"
+Cohesion: 0.19
+Nodes (5): CreateUserStateRequest, validateUserState(), UserState, mapUserStateError(), toUserStateResponseError()
 
 ### Community 119 - "0017. Machine accuracy as one shared list, managed by the superadmin"
 Cohesion: 0.40
 Nodes (4): 0017. Machine accuracy as one shared list, managed by the superadmin, Alternatives considered, Consequences, Context
 
 ### Community 120 - "validDate"
-Cohesion: 0.25
-Nodes (4): HomeDashboardRequest, MachineCycleListRequest, validDate(), OperatorJobFilter
+Cohesion: 0.17
+Nodes (5): HomeDashboardRequest, MachineCycleListRequest, validDate(), OperatorJobFilter, OperatorJob
 
-### Community 122 - "VirtualScreenResponse"
-Cohesion: 0.20
-Nodes (7): VirtualScreenCycle, VirtualScreenLive, VirtualScreenResponse, NewVirtualScreenLive(), JobProgress, LiveVariable, MachineAlarm
+### Community 122 - "AxisValuesRequest"
+Cohesion: 0.10
+Nodes (17): 0019. Axis values: every stored value when it fits, and zoom by loading the window again, Alternatives considered, Consequences, Context, Decision, AxisPoint, FindAxisSet(), AxisSeries (+9 more)
 
-### Community 123 - "UserRepository"
-Cohesion: 0.31
-Nodes (4): Decision, User, UserRepository, mapUserError()
+### Community 123 - "DowntimeReason"
+Cohesion: 0.36
+Nodes (4): DowntimeReason, DowntimeReasonRepository, mapDowntimeReasonError(), NewDowntimeReasonService()
 
-### Community 124 - "AuthUser"
-Cohesion: 0.38
-Nodes (4): LoginAsResponse, AuthUser, companyOwner(), ProductionScheduleService
+### Community 124 - "UserCellRepository"
+Cohesion: 0.36
+Nodes (3): UserCell, UserCellRepository, mapUserCellError()
 
-### Community 125 - "probeNetwork"
-Cohesion: 0.29
-Nodes (10): TestMachineStateOf(), classifyDialError(), dialPort(), ipCheck(), machineStateOf(), pingHost(), portCheck(), probeNetwork() (+2 more)
+### Community 125 - "MachineTelemetryService"
+Cohesion: 0.11
+Nodes (27): Decision, Context, Driver, LoadDriver(), VariableSubscriber, LoadCNCDriver(), CNCConfig, PLCConfig (+19 more)
 
-### Community 126 - "dllDriver"
-Cohesion: 0.09
-Nodes (17): connectFanucCounter(), main(), run(), dllDriver, slot, Context, 3. Startup: steps 1 – 4, Step 1 — Start collection with the server (+9 more)
+### Community 126 - "VariableSubscription"
+Cohesion: 0.08
+Nodes (25): bitNode, bitSubscriptions, 0022. Test PLC node IDs in a short OPC UA session of their own, Alternatives considered, Consequences, Context, Decision, newBitSubscriptions() (+17 more)
 
-### Community 128 - ".Create"
-Cohesion: 0.24
-Nodes (7): CreateMachineRequest, MachineFields, UpdateMachineRequest, validCoordinate(), validHealthIDs(), validIPv4(), validOrganizationPath()
+### Community 128 - "pathID"
+Cohesion: 0.08
+Nodes (11): MachineCycleHandler, targetUserID(), UserCellHandler, UserCityHandler, UserCountryHandler, UserLineHandler, UserLocationHandler, UserShopHandler (+3 more)
 
-### Community 129 - "0026. Telemetry writes: one asynchronous commit per batch, one index less, PostgreSQL settings"
-Cohesion: 0.19
-Nodes (9): 0026. Telemetry writes: one asynchronous commit per batch, one index less, PostgreSQL settings, Alternatives considered, Consequences, Context, Measurements (this PC, PostgreSQL alone, 200 batches × 5,000 values, insert + upsert), 0029. Telemetry queue batches are stored with COPY, Alternatives considered, Consequences (+1 more)
+### Community 129 - ".GetMachineSummaries"
+Cohesion: 0.36
+Nodes (5): MachineSummary, NewMachineSummary(), addOEEDay(), machineOEE, oeeSum
 
 ### Community 130 - "LicenceKeyService"
-Cohesion: 0.13
+Cohesion: 0.14
 Nodes (11): NewLicenceKey, CreateLicenceKeysRequest, GenerateLicenceKeysRequest, GeneratedLicenceKeys, LicenceKey, LicenceKeyRepository, mapLicenceKeyError(), LicenceKeyService (+3 more)
 
 ### Community 131 - "ProductionReportResponse"
-Cohesion: 0.33
-Nodes (8): ProductionReportDay, ProductionReportMachine, ProductionReportShift, ProductionReportHour, ProductionReportPart, ProductionReportResponse, ReportCycleCounts, addHour()
+Cohesion: 0.18
+Nodes (14): ProductionReportDay, ProductionReportMachine, ProductionReportShift, ProductionReportHour, ProductionReportPart, ProductionReportResponse, ReportCycleCounts, NewReportCycleCounts() (+6 more)
 
-### Community 132 - "UserMachineFilter"
-Cohesion: 0.32
-Nodes (4): UserMachineFilter, UserMachineFilterRepository, userAccess, userServices
+### Community 132 - "0015. Operator tasks: a shared task list, assigned per customer and machine model"
+Cohesion: 0.33
+Nodes (5): 0015. Operator tasks: a shared task list, assigned per customer and machine model, Alternatives considered, Consequences, Context, Decision
 
 ### Community 133 - ".GetDiagnostics"
 Cohesion: 0.06
-Nodes (51): 0013. Machine diagnostics: reasons from what the collector recorded, network tested from the server, Alternatives considered, Consequences, Context, Decision, 0021. Read PLC variables over OPC UA with gopcua, in-process beside the CNC collector, Alternatives considered, Consequences (+43 more)
+Nodes (45): 0013. Machine diagnostics: reasons from what the collector recorded, network tested from the server, Alternatives considered, Consequences, Context, DiagnosticPLCVariable, DiagnosticCheck, DiagnosticMachine, DiagnosticPLC (+37 more)
 
-### Community 134 - "pathID"
-Cohesion: 0.07
-Nodes (13): targetUserID(), RoleHandler, UserCellHandler, NewUserCellHandler(), UserCityHandler, UserCountryHandler, UserLineHandler, UserLocationHandler (+5 more)
+### Community 134 - "net/http.ResponseWriter"
+Cohesion: 0.06
+Nodes (15): validator, BranchHandler, BrandHandler, CategoryHandler, ControllerHandler, HealthHandler, LicenceKeyHandler, MachineAccuracyHandler (+7 more)
 
 ### Community 135 - ".validate"
-Cohesion: 0.38
-Nodes (4): ClienteleFields, CreateClienteleRequest, UpdateClienteleRequest, validClienteleEmail()
+Cohesion: 0.47
+Nodes (3): CreateDowntimeReasonRequest, DowntimeReasonFields, UpdateDowntimeReasonRequest
 
-### Community 136 - "Decision"
+### Community 136 - "0014. Session modes and the login conflict, on the existing auth_tokens sessions"
 Cohesion: 0.40
-Nodes (6): Decision, FinishCyclesSummary, FinishedCycle, FinishCyclesResponse, NewFinishCyclesSummary(), NewFinishedCycle()
+Nodes (4): 0014. Session modes and the login conflict, on the existing auth_tokens sessions, Alternatives considered, Consequences, Context
 
-### Community 138 - "Supervisor"
-Cohesion: 0.08
-Nodes (35): Supervisor, 0027. Telemetry queue under overload: larger confirm groups, the writers' own database pool; the 2 lakh values/s ceiling, Alternatives considered (each needs a decision first), Consequences, Context, Decision, What no setting or code change can reach on this disk, Step 0: Measure first, and fix the pool (no RabbitMQ yet) (+27 more)
+### Community 137 - "validText"
+Cohesion: 0.20
+Nodes (4): UploadPartDrawingRequest, uniquePositiveIDs(), validText(), validWorkingDays()
 
-### Community 139 - "Role"
-Cohesion: 0.33
-Nodes (3): Role, mapRoleError(), toRoleResponseError()
+### Community 138 - "testing.T"
+Cohesion: 0.07
+Nodes (69): Handler(), TestSnapshotModeFieldOffsets(), TestSnapshotSize(), WithAuthUser(), sendRequest(), TestAPIDocs(), mustDecode(), TestAxisValues() (+61 more)
 
 ### Community 140 - "33. Report endpoints computed in Go with the dashboard rules"
 Cohesion: 0.40
@@ -684,6 +696,42 @@ Nodes (4): 33. Report endpoints computed in Go with the dashboard rules, Alterna
 Cohesion: 0.50
 Nodes (3): mapLocationError(), NewLocationRepository(), LocationRepository
 
+### Community 142 - "0021. Read PLC variables over OPC UA with gopcua, in-process beside the CNC collector"
+Cohesion: 0.50
+Nodes (4): 0021. Read PLC variables over OPC UA with gopcua, in-process beside the CNC collector, Alternatives considered, Consequences, Context
+
+### Community 143 - "0034. Subscribe PLC variables through the CNC DLL (ReadAnyBitData / SiemensReadAnyBit), not an OPC UA library in Go"
+Cohesion: 0.50
+Nodes (4): 0034. Subscribe PLC variables through the CNC DLL (ReadAnyBitData / SiemensReadAnyBit), not an OPC UA library in Go, Alternatives considered, Consequences, Context
+
+### Community 144 - "0023. PLC reader: short session timeout, and read the nodes the controller has no room to monitor"
+Cohesion: 0.40
+Nodes (5): 0023. PLC reader: short session timeout, and read the nodes the controller has no room to monitor, Alternatives considered, Consequences, Context, Decision
+
+### Community 145 - ".FindVariableConfig"
+Cohesion: 0.08
+Nodes (20): PMCBitAddress, Decision, Files, PlcNodeTestResult, ParsePMCBitAddress(), TestParsePMCBitAddress(), checkPlcNodeID(), PlcNodeTestResponse (+12 more)
+
+### Community 146 - "AuthRepository"
+Cohesion: 0.27
+Nodes (4): SessionState, SessionUser, AuthRepository, mapAuthError()
+
+### Community 149 - "net/http.Request"
+Cohesion: 0.10
+Nodes (13): axisValuesQuery(), dashboardQuery(), DashboardHandler, queryIDList(), readDashboardRequest(), MachineHandler, OperatorTaskHandler, readOperatorJobFilter() (+5 more)
+
+### Community 157 - "IdleReasonService"
+Cohesion: 0.15
+Nodes (11): CreateIdleReasonRequest, IdleReasonFields, UpdateIdleReasonRequest, NewIdleReasonHandler(), IdleReason, IdleReasonRepository, mapIdleReasonError(), IdleReasonService (+3 more)
+
+### Community 158 - "NewUserService"
+Cohesion: 0.20
+Nodes (10): RoleHandler, NewRoleHandler(), Role, RoleRepository, mapRoleError(), NewRoleRepository(), RoleService, NewRoleService() (+2 more)
+
+### Community 159 - "0018. Machine Health X / Y / Z charts: downsampled in SQL, timed, on the machine-health routes"
+Cohesion: 0.29
+Nodes (5): 0018. Machine Health X / Y / Z charts: downsampled in SQL, timed, on the machine-health routes, Alternatives considered, Consequences, Context, Decision
+
 ## Ambiguous Edges - Review These
 - `CncCommunication.dll (32-bit vendor DLL)` → `FanucCncCommunication.dll`  [AMBIGUOUS]
   docs/setup-guide.txt · relation: semantically_similar_to
@@ -692,22 +740,22 @@ Nodes (3): mapLocationError(), NewLocationRepository(), LocationRepository
 
 ## Knowledge Gaps
 - **33 isolated node(s):** `7th-sense-server`, `middleware.RequireRole / routes.adminOnly`, `response.SendResponse`, `Test Auth (asTestUser, tests/auth_test.go)`, `user_filters Filter Checklist` (+28 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 303 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **22 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 299 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **20 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `CNC Data Collection Flow` connect `CNC Data Collection Flow` to `Worker (internal/monitor/worker.go)`, `dllDriver`, `MachineTelemetryService`, `worker`?**
+- **Why does `CNC Data Collection Flow` connect `CNC Data Collection Flow` to `Worker (internal/monitor/worker.go)`, `Live data — Socket.IO event contract`, `worker`, `plcWorker`?**
   _High betweenness centrality (0.117) - this node is a cross-community bridge._
 - **What connects `7th-sense-server`, `middleware.RequireRole / routes.adminOnly`, `response.SendResponse` to the rest of the system?**
   _33 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `telemetry_load_test.go` be split into smaller, more focused modules?**
-  _Cohesion score 0.08080808080808081 - nodes in this community are weakly interconnected._
-- **Why does `2. All steps at a glance` connect `worker` to `CNC Data Collection Flow`, `MonitoredMachine`, `Supervisor`, `dllDriver`?**
-  _High betweenness centrality (0.102) - this node is a cross-community bridge._
-- **Should `ControllerRepository` be split into smaller, more focused modules?**
-  _Cohesion score 0.1383399209486166 - nodes in this community are weakly interconnected._
+- **Should `TestTelemetryLoad` be split into smaller, more focused modules?**
+  _Cohesion score 0.1092436974789916 - nodes in this community are weakly interconnected._
+- **Why does `2. All steps at a glance` connect `worker` to `Connection`, `MachineTelemetryService`, `plcWorker`, `CNC Data Collection Flow`?**
+  _High betweenness centrality (0.100) - this node is a cross-community bridge._
+- **Should `newFilterLevelRouter` be split into smaller, more focused modules?**
+  _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
 
 ### Low-confidence Hints
 _AMBIGUOUS edges — the extractor was unsure. Verify before acting on these._

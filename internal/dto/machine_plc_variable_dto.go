@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"7th-sense-server/internal/cnc"
 	"7th-sense-server/internal/model"
 	"7th-sense-server/internal/response"
 )
@@ -12,23 +13,28 @@ import (
 // PlcNodeIDMaxLength is the size of machine_variables.address.
 const PlcNodeIDMaxLength = 255
 
-// plcNodeIDPattern is an OPC UA node id: an optional namespace, then a string, numeric, GUID or
-// opaque identifier, e.g. "ns=2;s=/Random/Plc/DB3300.DBX3.0".
+// plcNodeIDPattern is a Siemens OPC UA node id: an optional namespace, then a string, numeric, GUID
+// or opaque identifier, e.g. "ns=2;s=/Random/Plc/DB3300.DBX3.0".
 var plcNodeIDPattern = regexp.MustCompile(`^(ns=\d+;)?[sigb]=\S.*$`)
 
+// plcNodePathPattern is a Siemens node path as SiemensReadAnyBit takes it, e.g. "/PLC/I4.0".
+var plcNodePathPattern = regexp.MustCompile(`^/\S+$`)
+
 // UpdatePlcNodeIDRequest is the body for PUT /machines/{id}/plc-variables/{variableId}: the node
-// id the machine reads the variable from. The variable's default node id clears the override.
+// id the machine reads the variable from (a Siemens node id, or a Fanuc PMC bit address such as
+// F0.7). The variable's default node id clears the override.
 type UpdatePlcNodeIDRequest struct {
 	NodeID string `json:"nodeId"`
 }
 
-// Validate trims the node id and checks its length and OPC UA form.
+// Validate trims the node id and checks its length and form.
 func (request *UpdatePlcNodeIDRequest) Validate() error {
 	request.NodeID = strings.TrimSpace(request.NodeID)
 	return checkPlcNodeID(request.NodeID)
 }
 
-// checkPlcNodeID checks a trimmed node id's length and OPC UA form.
+// checkPlcNodeID checks a trimmed node id's length and form: a Siemens node id (ns=…;s=… or
+// /PLC/…) or a Fanuc PMC bit address (F0.7). Which one fits the machine is the DLL's answer.
 func checkPlcNodeID(nodeID string) error {
 	if nodeID == "" {
 		return response.EnterPlcNodeID
@@ -36,7 +42,8 @@ func checkPlcNodeID(nodeID string) error {
 	if len(nodeID) > PlcNodeIDMaxLength {
 		return response.PlcNodeIDTooLong
 	}
-	if !plcNodeIDPattern.MatchString(nodeID) {
+	if _, isPMCAddress := cnc.ParsePMCBitAddress(nodeID); !isPMCAddress &&
+		!plcNodeIDPattern.MatchString(nodeID) && !plcNodePathPattern.MatchString(nodeID) {
 		return response.InvalidPlcNodeID
 	}
 	return nil
@@ -76,7 +83,7 @@ func (request *TestPlcNodeIDsRequest) Validate() error {
 }
 
 // PlcNodeTestResponse is POST /machines/{id}/plc-variables/test: whether the server reached the
-// machine's OPC UA server (tested = false when it did not try, e.g. not a Siemens controller) and
+// machine (tested = false when it did not try, e.g. neither a Fanuc nor a Siemens controller) and
 // each node id's value or the controller's refusal. message / hint say the outcome in words.
 type PlcNodeTestResponse struct {
 	Endpoint       string              `json:"endpoint"`
@@ -102,8 +109,8 @@ type PlcNodeTestResult struct {
 	SourceTime *time.Time `json:"sourceTime"`
 }
 
-// PlcReaderResponse is what the machine's OPC UA PLC reader does (ADR 0021): enabled =
-// PLC_ENABLED, supported = a Siemens controller, state = its worker's (connecting, connected,
+// PlcReaderResponse is what the machine's PLC reader does (ADR 0034): enabled =
+// PLC_ENABLED, supported = a Fanuc or Siemens controller, state = its worker's (connecting, connected,
 // failed, no_variables; "" when no worker reports the machine) and its last error.
 type PlcReaderResponse struct {
 	Enabled   bool   `json:"enabled"`
