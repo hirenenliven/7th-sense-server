@@ -1218,9 +1218,9 @@
     "semantic_hash": "83e782660b9df6e3978298333b4f35a6"
   },
   ".claude/CLAUDE.md": {
-    "mtime": 1796377248.969658,
-    "seen": 1796377344.1115527,
-    "ast_hash": "fa23ada43c2c7e178abf02caafc1f999",
+    "mtime": 1796378725.6660724,
+    "seen": 1796378838.3852913,
+    "ast_hash": "c00a5ce0dc6b0ce5675df3184759bfce",
     "semantic_hash": ""
   },
   "README.md": {
@@ -2190,9 +2190,9 @@
     "semantic_hash": ""
   },
   "internal/monitor/plc_worker.go": {
-    "mtime": 1796377248.8759482,
-    "seen": 1796377344.111195,
-    "ast_hash": "1d860432abb125d70371d69d3652e223",
+    "mtime": 1796378691.4529006,
+    "seen": 1796378838.3848588,
+    "ast_hash": "dc13857ef0be946dafbaf0c43e83bc0a",
     "semantic_hash": ""
   },
   "internal/service/machine_diagnostics_plc.go": {
@@ -2208,9 +2208,9 @@
     "semantic_hash": ""
   },
   "tests/plc_collector_test.go": {
-    "mtime": 1796369496.9965358,
-    "seen": 1796369778.7229707,
-    "ast_hash": "fa845b71fe654075b834d647dd1d1c26",
+    "mtime": 1796378613.059278,
+    "seen": 1796378838.3852532,
+    "ast_hash": "01e1b788c57159d0d73b35dda1d552a1",
     "semantic_hash": ""
   },
   "docs/adr/0021-opcua-plc-reader-gopcua.md": {

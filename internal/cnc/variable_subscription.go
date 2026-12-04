@@ -3,6 +3,7 @@ package cnc
 import (
 	"fmt"
 	"strconv"
+	"strings"
 	"sync"
 
 	"7th-sense-server/internal/model"
@@ -26,6 +27,11 @@ const siemensNodeNotFound = -1
 
 // maxNodePathLength is the longest Siemens node id CncBitValue.NodePath holds (128 bytes with the NUL).
 const maxNodePathLength = 127
+
+// siemensNodeIDPrefix is the OPC UA namespace and string id kind of a Sinumerik node id. The DLL
+// takes only the path after it ("/Plc/I4.0") and adds namespace 2 itself, as for its own snapshot
+// nodes, so a stored "ns=2;s=/Plc/I4.0" sent whole is not found (status -1).
+const siemensNodeIDPrefix = "ns=2;s="
 
 // Target is the controller variables are read from: the machine's live IP and port (the CNC
 // connection's key in the DLL) and CNC engine. The Siemens login is the one CNCConnect used; the
@@ -165,10 +171,14 @@ func watchItemOf(engine int, nodeID string) (item watchItem, problem string) {
 		}
 		return watchItem{DataType: int16(address.Type), Num: uint16(address.Address), Bit: int16(address.Bit)}, ""
 	case model.EngineSiemens:
-		if nodeID == "" || len(nodeID) > maxNodePathLength {
+		path := strings.TrimPrefix(nodeID, siemensNodeIDPrefix)
+		if !strings.HasPrefix(path, "/") {
+			return watchItem{}, "the DLL reads Siemens node paths only: /Plc/I4.0 or ns=2;s=/Plc/I4.0"
+		}
+		if len(path) > maxNodePathLength {
 			return watchItem{}, fmt.Sprintf("a Siemens node id the DLL reads is 1-%d characters", maxNodePathLength)
 		}
-		return watchItem{Bit: -1, NodePath: nodeID}, ""
+		return watchItem{Bit: -1, NodePath: path}, ""
 	default:
 		return watchItem{}, "PLC variables are read from Fanuc and Siemens controllers only"
 	}

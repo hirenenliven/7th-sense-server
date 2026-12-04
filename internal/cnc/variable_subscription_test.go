@@ -29,15 +29,25 @@ func TestWatchItemOfFanuc(t *testing.T) {
 	}
 }
 
-// TestWatchItemOfSiemens checks that a Siemens node id goes to NodePath as stored, Bit -1.
+// TestWatchItemOfSiemens checks that a Siemens node id goes to NodePath as the bare path the DLL
+// takes (without "ns=2;s="), Bit -1.
 func TestWatchItemOfSiemens(t *testing.T) {
-	for _, nodeID := range []string{"/Plc/I4.0", "/Plc/DB10.DBX0.1", "/Channel/MachineAxis/aaLoad[u1,1]", "ns=2;s=/Plc/I4.0"} {
-		if item, problem := watchItemOf(model.EngineSiemens, nodeID); problem != "" || item != (watchItem{Bit: -1, NodePath: nodeID}) {
-			t.Errorf("%s: got %+v %q", nodeID, item, problem)
+	cases := []struct{ nodeID, path string }{
+		{"/Plc/I4.0", "/Plc/I4.0"},
+		{"/Plc/DB10.DBX0.1", "/Plc/DB10.DBX0.1"},
+		{"/Channel/MachineAxis/aaLoad[u1,1]", "/Channel/MachineAxis/aaLoad[u1,1]"},
+		{"ns=2;s=/Plc/I4.0", "/Plc/I4.0"},
+		{"ns=2;s=/Random/Plc/DB9004.DBD8:REAL[1]", "/Random/Plc/DB9004.DBD8:REAL[1]"},
+	}
+	for _, testCase := range cases {
+		if item, problem := watchItemOf(model.EngineSiemens, testCase.nodeID); problem != "" || item != (watchItem{Bit: -1, NodePath: testCase.path}) {
+			t.Errorf("%s: got %+v %q", testCase.nodeID, item, problem)
 		}
 	}
-	if _, problem := watchItemOf(model.EngineSiemens, strings.Repeat("a", maxNodePathLength+1)); problem == "" {
-		t.Error("a node id longer than NodePath was accepted")
+	for _, nodeID := range []string{"ns=3;s=/Plc/I4.0", "ns=2;i=2258", "i=2258", "/" + strings.Repeat("a", maxNodePathLength)} {
+		if _, problem := watchItemOf(model.EngineSiemens, nodeID); problem == "" {
+			t.Errorf("%s: accepted, the DLL cannot read it", nodeID)
+		}
 	}
 	if _, problem := watchItemOf(model.EngineSyntec, "F0.7"); problem == "" {
 		t.Error("a Syntec machine was given a PLC item")
