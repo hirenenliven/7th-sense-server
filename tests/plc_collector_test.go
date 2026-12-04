@@ -275,4 +275,13 @@ func TestPLCCollector(t *testing.T) {
 		result = sendRequest(t, router, http.MethodPost, path+"/test", map[string]any{"nodeIds": []string{"not a node id"}})
 		expectStatus(t, result, http.StatusBadRequest, response.InvalidPlcNodeID.Message)
 	})
+
+	t.Run("a node the controller refuses leaves the reader connected", func(t *testing.T) {
+		execDiagnosticsSQL(t, `UPDATE machine_variables SET address = 'ns=2;s=NoSuchNode' WHERE machine_id = $1 AND id = $2`,
+			machineID, plcTestVariableID)
+		waitFor(t, "the refused node with the reader connected", func() bool {
+			status, found := board.Get(machineID)
+			return found && status.State == plc.StateConnected && status.Nodes[plcTestVariableID].Status == "BadNodeIdUnknown"
+		})
+	})
 }

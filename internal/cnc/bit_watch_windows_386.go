@@ -81,8 +81,8 @@ func newBitWatches(dll *syscall.LazyDLL) *bitWatches {
 		controllers: map[string]*watchedController{}}
 }
 
-// controller returns the controller at ip:port, created when missing; the caller holds mu.
-func (watches *bitWatches) controller(ip string, port int) *watchedController {
+// findOrAddController returns the controller at ip:port, created when missing; the caller holds mu.
+func (watches *bitWatches) findOrAddController(ip string, port int) *watchedController {
 	key := net.JoinHostPort(ip, strconv.Itoa(port))
 	controller := watches.controllers[key]
 	if controller == nil {
@@ -113,7 +113,7 @@ func (watches *bitWatches) subscribe(target Target, nodes []VariableNode) (*Vari
 	}
 
 	watches.mu.Lock()
-	controller := watches.controller(target.IP, target.Port)
+	controller := watches.findOrAddController(target.IP, target.Port)
 	controller.subscriptions = append(controller.subscriptions, watched)
 	connected := controller.slot != nil
 	watches.mu.Unlock()
@@ -124,7 +124,7 @@ func (watches *bitWatches) subscribe(target Target, nodes []VariableNode) (*Vari
 			subscription.PublishValue(unreachableValue(node, "the CNC collector has not connected this machine (yet)"))
 		}
 	}
-	watches.apply(controller)
+	watches.sendWatchList(controller)
 	return subscription, nil
 }
 
@@ -138,13 +138,13 @@ func (watches *bitWatches) unsubscribe(controller *watchedController, watched *w
 		}
 	}
 	watches.mu.Unlock()
-	watches.apply(controller)
+	watches.sendWatchList(controller)
 }
 
-// attach binds a just-connected slot and sets its list; the DLL calls back only once the controller answers, so subscribers hear they wait.
-func (watches *bitWatches) attach(ip string, port int, callbackSlot *slot) {
+// attachConnection binds a just-connected slot and sets its list; the DLL calls back only once the controller answers, so subscribers hear they wait.
+func (watches *bitWatches) attachConnection(ip string, port int, callbackSlot *slot) {
 	watches.mu.Lock()
-	controller := watches.controller(ip, port)
+	controller := watches.findOrAddController(ip, port)
 	controller.slot = callbackSlot
 	subscriptions := append([]*watchSubscription(nil), controller.subscriptions...)
 	watches.mu.Unlock()
@@ -153,13 +153,13 @@ func (watches *bitWatches) attach(ip string, port int, callbackSlot *slot) {
 			watched.subscription.PublishValue(unreachableValue(node, "the CNC connection is open; waiting for the controller's first PLC values"))
 		}
 	}
-	watches.apply(controller)
+	watches.sendWatchList(controller)
 }
 
-// detach clears the slot's bit watch before CNCdisconnect, so late callbacks are dropped, and tells subscribers their nodes are not read.
-func (watches *bitWatches) detach(ip string, port int, callbackSlot *slot) {
+// detachConnection clears the slot's bit watch before CNCdisconnect, so late callbacks are dropped, and tells subscribers their nodes are not read.
+func (watches *bitWatches) detachConnection(ip string, port int, callbackSlot *slot) {
 	watches.mu.Lock()
-	controller := watches.controller(ip, port)
+	controller := watches.findOrAddController(ip, port)
 	watches.mu.Unlock()
 
 	controller.applyMu.Lock()
@@ -174,7 +174,7 @@ func (watches *bitWatches) detach(ip string, port int, callbackSlot *slot) {
 	watches.mu.Unlock()
 
 	callbackSlot.watch.Store(nil)
-	watches.callClear(controller)
+	watches.callCNCClearBitWatch(controller)
 	for _, watched := range subscriptions {
 		for _, node := range watched.nodes {
 			watched.subscription.PublishValue(unreachableValue(node, "the CNC connection closed; the collector reconnects"))
@@ -182,8 +182,8 @@ func (watches *bitWatches) detach(ip string, port int, callbackSlot *slot) {
 	}
 }
 
-// apply hands the controller's current list to the DLL (cleared when empty); it does nothing while there is no CNC connection.
-func (watches *bitWatches) apply(controller *watchedController) {
+// sendWatchList hands the controller's current list to the DLL (cleared when empty); it does nothing while there is no CNC connection.
+func (watches *bitWatches) sendWatchList(controller *watchedController) {
 	controller.applyMu.Lock()
 	defer controller.applyMu.Unlock()
 	watches.mu.Lock()
@@ -203,7 +203,7 @@ func (watches *bitWatches) apply(controller *watchedController) {
 	// Stored first: callbacks of the old list no longer match an entry's address and are dropped.
 	callbackSlot.watch.Store(watch)
 	if len(watch.items) == 0 {
-		watches.callClear(controller)
+		watches.callCNCClearBitWatch(controller)
 		return
 	}
 	ip, err := cStrings(controller.ip)
@@ -221,7 +221,7 @@ func (watches *bitWatches) apply(controller *watchedController) {
 	}
 }
 
-func (watches *bitWatches) callClear(controller *watchedController) {
+func (watches *bitWatches) callCNCClearBitWatch(controller *watchedController) {
 	if ip, err := cStrings(controller.ip); err == nil {
 		watches.clearProc.Call(uintptr(unsafe.Pointer(ip[0])), uintptr(controller.port))
 		runtime.KeepAlive(ip)

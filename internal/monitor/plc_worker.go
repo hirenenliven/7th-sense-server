@@ -175,7 +175,7 @@ func (plcWorker *plcWorker) collect(ctx context.Context, retry *backoff) error {
 
 	target := cnc.Target{IP: machine.LiveIP, Port: machine.Port, Engine: *machine.CNCEngine,
 		Username: machine.Username, Password: machine.Password}
-	subscription, err := plcWorker.collector.subscriber.SubscribeVariables(target, plcWorker.nodes())
+	subscription, err := plcWorker.collector.subscriber.SubscribeVariables(target, plcWorker.subscriptionNodes())
 	if err != nil {
 		return fmt.Errorf("subscribe: %w", err)
 	}
@@ -195,7 +195,7 @@ func (plcWorker *plcWorker) collect(ctx context.Context, retry *backoff) error {
 			return errPlcReload
 		case <-subscription.Signal():
 			plcWorker.recordDLLError(ctx, subscription.Stats())
-			plcWorker.takeValues(ctx, subscription.TakeValues())
+			plcWorker.processValues(ctx, subscription.TakeValues())
 		case now := <-refresh.C:
 			plcWorker.refreshLiveValues(ctx, now)
 		}
@@ -227,8 +227,8 @@ func (plcWorker *plcWorker) refreshLiveValues(ctx context.Context, now time.Time
 	plcWorker.store(ctx, now, liveRows, nil)
 }
 
-// nodes lists every variable to subscribe: its code as the label, its address as the node id.
-func (plcWorker *plcWorker) nodes() []cnc.VariableNode {
+// subscriptionNodes lists every variable to subscribe: its code as the label, its address as the node id.
+func (plcWorker *plcWorker) subscriptionNodes() []cnc.VariableNode {
 	nodes := make([]cnc.VariableNode, 0, len(plcWorker.variables))
 	for _, variable := range plcWorker.variables {
 		nodes = append(nodes, cnc.VariableNode{Label: variable.Code, NodeID: variable.Address})
@@ -236,10 +236,10 @@ func (plcWorker *plcWorker) nodes() []cnc.VariableNode {
 	return nodes
 }
 
-// takeValues updates the connection state, then publishes and stores the values and node statuses that changed.
-func (plcWorker *plcWorker) takeValues(ctx context.Context, values []cnc.VariableValue) {
+// processValues updates the connection state, then publishes and stores the values and node statuses that changed.
+func (plcWorker *plcWorker) processValues(ctx context.Context, values []cnc.VariableValue) {
 	reads := make([]plcRead, 0, len(values))
-	unreachable, good := "", false
+	unreachable, good, answered := "", false, false
 	for _, value := range values {
 		variable, found := plcWorker.byCode[value.Label]
 		if !found {
@@ -250,13 +250,17 @@ func (plcWorker *plcWorker) takeValues(ctx context.Context, values []cnc.Variabl
 			continue
 		}
 		good = good || value.Status == ""
+		answered = true
 		reads = append(reads, plcRead{variableID: variable.ID, value: value.Value, isText: value.IsText, status: value.Status})
 	}
+	// A node status (e.g. node not found) is still the controller answering: connected, with the node refused.
 	switch {
 	case good:
 		plcWorker.markConnected(ctx)
 	case unreachable != "":
 		plcWorker.markFailed(ctx, "cannot reach the controller: "+unreachable)
+	case answered:
+		plcWorker.markConnected(ctx)
 	}
 	changes := changedReads(reads, plcWorker.lastReads)
 	if len(changes) == 0 {
@@ -264,7 +268,7 @@ func (plcWorker *plcWorker) takeValues(ctx context.Context, values []cnc.Variabl
 	}
 	plcWorker.tellHubReadCodes()
 	plcWorker.logUnreadNodes(changes)
-	plcWorker.handleChanges(ctx, changes)
+	plcWorker.publishAndStoreChanges(ctx, changes)
 }
 
 // recordDLLError shows a new error of the subscription (onError) in the status and the log.
@@ -366,8 +370,8 @@ func (plcWorker *plcWorker) loadStoredValues(ctx context.Context) {
 	}
 }
 
-// handleChanges publishes the changed values first, then upserts them and inserts the changed numbers into the time series.
-func (plcWorker *plcWorker) handleChanges(ctx context.Context, changes []plcRead) {
+// publishAndStoreChanges publishes the changed values first, then upserts them and inserts the changed numbers into the time series.
+func (plcWorker *plcWorker) publishAndStoreChanges(ctx context.Context, changes []plcRead) {
 	now := time.Now()
 	published := make(map[string]any, len(changes))
 	liveRows := make([]model.LiveValue, 0, len(changes))

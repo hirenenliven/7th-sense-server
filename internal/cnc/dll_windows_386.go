@@ -199,11 +199,11 @@ func (driver *dllDriver) connectMachine(machine model.MonitoredMachine) (*Connec
 	}
 	connection.disconnect = func() {
 		callbackSlot.connection.Store(nil) // late callbacks are ignored from here on
-		driver.watches.detach(machine.LiveIP, machine.Port, callbackSlot)
+		driver.watches.detachConnection(machine.LiveIP, machine.Port, callbackSlot)
 		driver.callCNCdisconnect(machine.LiveIP, machine.Port)
 		driver.releaseSlot(callbackSlot)
 	}
-	driver.watches.attach(machine.LiveIP, machine.Port, callbackSlot)
+	driver.watches.attachConnection(machine.LiveIP, machine.Port, callbackSlot)
 	return connection, id, nil
 }
 

@@ -155,7 +155,7 @@ One small package, the protocol side only:
      - diagnostics `StoredAt` (`machine_diagnostics_repository.go`);
      - Virtual Screen `updatedAt` (`virtual_screen_repository.go`), which is shown as data freshness and drives the client's Stale chip (60 s).
    - If any screen needs "last read" rather than "last changed", keep that from `machine_live_status.last_reading_at`, or refresh unchanged values at most once per `N` seconds per machine. Write the choice in the ADR, and update the CLAUDE.md line "upserts every reading to detect changes".
-3. Do the same in `plc_worker.go` (`handleChanges` → `store`); it already sends only changes.
+3. Do the same in `plc_worker.go` (`publishAndStoreChanges` → `store`); it already sends only changes.
 
 **Check:**
 - `RABBITMQ_ENABLED=false`: all tests pass unchanged, including `TestPLCCollector` (stop your own dev server first; it also reads test machines).
