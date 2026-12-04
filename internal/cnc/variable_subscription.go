@@ -33,6 +33,14 @@ const maxNodePathLength = 127
 // nodes, so a stored "ns=2;s=/Plc/I4.0" sent whole is not found (status -1).
 const siemensNodeIDPrefix = "ns=2;s="
 
+// siemensRealSuffix is the data type suffix some stored Siemens node ids end with
+// ("/Plc/DB9004.DBD8:REAL[1]"); the DLL does not find a node sent with it.
+const siemensRealSuffix = ":REAL[1]"
+
+// removeSiemensRealSuffix turns cutting siemensRealSuffix off a node id before it goes to the DLL
+// on (true) or off (false); the stored node id keeps it either way.
+const removeSiemensRealSuffix = true
+
 // Target is the controller variables are read from: the machine's live IP and port (the CNC
 // connection's key in the DLL) and CNC engine. The Siemens login is the one CNCConnect used; the
 // bit watch takes none of its own.
@@ -172,6 +180,10 @@ func watchItemOf(engine int, nodeID string) (item watchItem, problem string) {
 		return watchItem{DataType: int16(address.Type), Num: uint16(address.Address), Bit: int16(address.Bit)}, ""
 	case model.EngineSiemens:
 		path := strings.TrimPrefix(nodeID, siemensNodeIDPrefix)
+		if removeSiemensRealSuffix && len(path) >= len(siemensRealSuffix) &&
+			strings.EqualFold(path[len(path)-len(siemensRealSuffix):], siemensRealSuffix) {
+			path = path[:len(path)-len(siemensRealSuffix)]
+		}
 		if !strings.HasPrefix(path, "/") {
 			return watchItem{}, "the DLL reads Siemens node paths only: /Plc/I4.0 or ns=2;s=/Plc/I4.0"
 		}

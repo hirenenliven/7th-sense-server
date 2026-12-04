@@ -1218,9 +1218,9 @@
     "semantic_hash": "83e782660b9df6e3978298333b4f35a6"
   },
   ".claude/CLAUDE.md": {
-    "mtime": 1796378725.6660724,
-    "seen": 1796378838.3852913,
-    "ast_hash": "c00a5ce0dc6b0ce5675df3184759bfce",
+    "mtime": 1796385153.7548878,
+    "seen": 1796385241.6192465,
+    "ast_hash": "ad33b34e51034539bc7ede62403d90a7",
     "semantic_hash": ""
   },
   "README.md": {
@@ -2442,15 +2442,15 @@
     "semantic_hash": ""
   },
   "internal/cnc/variable_subscription.go": {
-    "mtime": 1796374635.4707325,
-    "seen": 1796375187.5304408,
-    "ast_hash": "0c59a6c925f44170a33cbc6680c4d9aa",
+    "mtime": 1796385099.738159,
+    "seen": 1796385241.6185706,
+    "ast_hash": "cb0c23382db9e6ba126b396f0afc6d16",
     "semantic_hash": ""
   },
   "internal/cnc/variable_subscription_test.go": {
-    "mtime": 1796369496.9818244,
-    "seen": 1796369778.722306,
-    "ast_hash": "82f3ffb4a4285b3237787152710b3b91",
+    "mtime": 1796385099.8351057,
+    "seen": 1796385241.6185734,
+    "ast_hash": "429feca4f890c4da9f53732711f70da4",
     "semantic_hash": ""
   },
   "internal/cnc/pmc_address.go": {

@@ -37,7 +37,11 @@ func TestWatchItemOfSiemens(t *testing.T) {
 		{"/Plc/DB10.DBX0.1", "/Plc/DB10.DBX0.1"},
 		{"/Channel/MachineAxis/aaLoad[u1,1]", "/Channel/MachineAxis/aaLoad[u1,1]"},
 		{"ns=2;s=/Plc/I4.0", "/Plc/I4.0"},
-		{"ns=2;s=/Random/Plc/DB9004.DBD8:REAL[1]", "/Random/Plc/DB9004.DBD8:REAL[1]"},
+		{"ns=2;s=/Random/Plc/DB9004.DBD8:REAL[1]", "/Random/Plc/DB9004.DBD8"},
+		{"/Plc/DB9004.DBD8:real[1]", "/Plc/DB9004.DBD8"},
+	}
+	if !removeSiemensRealSuffix {
+		t.Skip("removeSiemensRealSuffix is off")
 	}
 	for _, testCase := range cases {
 		if item, problem := watchItemOf(model.EngineSiemens, testCase.nodeID); problem != "" || item != (watchItem{Bit: -1, NodePath: testCase.path}) {
