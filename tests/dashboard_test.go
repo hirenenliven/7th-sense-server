@@ -224,8 +224,9 @@ func mustDecode(t *testing.T, data json.RawMessage, target any) {
 }
 
 // TestAxisValues reads the Machine Health X / Y / Z charts of the machine that reported an X
-// position last (read only), for an hour and for a day: three axes, every stored value (raw, one
-// row per point) or at most AxisValuesMaxPoints buckets, each inside the range, rowsRead = the points' row counts; an unknown axis set is a 400.
+// position last (read only), for an hour, a day and a zoom window: three axes, raw values or
+// buckets within their limits and inside the range, rowsRead = the points' row counts; a window
+// ending before it starts and an unknown axis set are a 400.
 func TestAxisValues(t *testing.T) {
 	var machineID int64
 	err := testDBPool.QueryRow(context.Background(), `SELECT t.machine_id FROM machine_telementry t

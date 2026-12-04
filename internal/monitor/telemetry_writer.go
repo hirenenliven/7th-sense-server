@@ -122,9 +122,9 @@ func (writer *telemetryWriter) flushAtStop(batch *telemetryBatch, actions batchA
 
 // flush writes the batch and acknowledges its messages, then empties it. A database error (not a
 // refused value) keeps the messages unacknowledged and writes the same batch again after a wait
-// (1 s doubling to ReconnectMax, 60 s), so they wait in RabbitMQ while the database is
-// down without counting redeliveries. When ctx ends first the messages are handed back to the
-// queue and flush returns false.
+// (1 s doubling to ReconnectMax), so they wait in RabbitMQ while the database is down without
+// counting redeliveries. When ctx ends first the messages are handed back to the queue and flush
+// returns false.
 func (writer *telemetryWriter) flush(ctx context.Context, batch *telemetryBatch, actions batchActions) bool {
 	// The live rows are decided once, before the retries: a failed write keeps them pending.
 	live := writer.liveRowsForWrite(batch.liveRows())
@@ -264,7 +264,6 @@ func isGzip(body []byte) bool {
 	return len(body) >= 2 && body[0] == 0x1f && body[1] == 0x8b
 }
 
-// gunzip returns the decompressed body.
 func gunzip(body []byte) ([]byte, error) {
 	reader, _ := gzipReaders.Get().(*gzip.Reader)
 	var err error
@@ -292,7 +291,6 @@ type telemetryBatch struct {
 	rows    int
 }
 
-// add appends reading, delivered with tag.
 func (batch *telemetryBatch) add(reading model.TelemetryReading, tag uint64) {
 	batch.entries = append(batch.entries, batchEntry{reading: reading, tag: tag})
 	batch.rows += reading.RowCount()
@@ -319,7 +317,7 @@ type liveKey struct {
 }
 
 // liveRowsForWrite returns the live rows this flush upserts. With LiveEveryN <= 1 it is the
-// batch's own live rows, as before. With LiveEveryN > 1 the batch's rows are merged into
+// batch's own live rows. With LiveEveryN > 1 the batch's rows are merged into
 // pendingLive (newest per machine-variable wins) and the pending set is returned only every
 // LiveEveryN-th batch or at stop (flushLive); liveWritten drops it after the write succeeds, so
 // a failed or requeued batch never loses live rows.
@@ -401,7 +399,6 @@ func (batch *telemetryBatch) liveRows() []model.LiveValue {
 	return rows
 }
 
-// reset empties the batch.
 func (batch *telemetryBatch) reset() {
 	batch.entries, batch.rows = nil, 0
 }

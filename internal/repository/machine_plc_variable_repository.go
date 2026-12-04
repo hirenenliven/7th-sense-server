@@ -27,8 +27,9 @@ func NewMachinePlcVariableRepository(database db.Querier) *MachinePlcVariableRep
 // plcDefaultOrder ranks a variable's plc addresses (alias a) as the machine's default node id, for
 // a machine of engine engineSQL and controller version versionSQL: its own engine before any other
 // (PLC defaults exist for Siemens only, and every machine reads a default until it has its own),
-// then its version before all versions before another version, so every PLC variable has one. MachineTelemetryRepository.FindVariableConfig ranks plc addresses the
-// same way, so the page shows the node id the collector uses.
+// then its version before all versions before another version, so every PLC variable has one.
+// MachineTelemetryRepository.FindVariableConfig ranks plc addresses the same way, so the page
+// shows the node id the collector uses.
 func plcDefaultOrder(engineSQL, versionSQL string) string {
 	return `a.cnc_engine IS DISTINCT FROM ` + engineSQL + `,
 		a.controller_version_type IS DISTINCT FROM ` + versionSQL + `,

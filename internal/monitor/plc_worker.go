@@ -32,13 +32,10 @@ type plcRead struct {
 	status     string
 }
 
-// plcWorker reads one Fanuc or Siemens machine's PLC variables through the CNC DLL's ReadAnyBitData / SiemensReadAnyBit (ADR 0034):
-// it subscribes every active PLC variable (code + node id) in one call, and the DLL then sends each
-// value first and on every change; nothing is polled. Each value goes to the live hub first, then
-// is stored like the CNC worker stores snapshot values (machine_variable_values every value,
-// machine_telementry only a changed number; text is published, not stored), through the telemetry
-// queue when it is on. A subscribe the DLL refuses is tried again with backoff; reaching the
-// controller after that is the DLL's job.
+// plcWorker reads one machine's PLC variables through the DLL bit watch of its CNC connection (ADR 0035)
+// and stores them like the CNC worker stores snapshot values: changes go to the live hub first, then
+// machine_variable_values (changed numbers, plus every number each LiveRefresh) and machine_telementry
+// (changed numbers only; text is published, not stored).
 type plcWorker struct {
 	collector *PlcCollector
 	cancel    context.CancelFunc
@@ -75,8 +72,7 @@ func (plcWorker *plcWorker) requestReload() {
 	}
 }
 
-// queueMachineUpdate hands new machine details (name, controller version) to the worker and
-// reloads its variables, which depend on the controller version.
+// queueMachineUpdate hands new machine details to the worker and reloads its variables, which depend on the controller version.
 func (plcWorker *plcWorker) queueMachineUpdate(machine model.MonitoredMachine) {
 	plcWorker.pendingMu.Lock()
 	plcWorker.pendingMachine = &machine
@@ -93,8 +89,7 @@ func (plcWorker *plcWorker) applyPendingMachineUpdate() {
 	}
 }
 
-// run is the worker goroutine: load variables, collect, and on failure wait and try again,
-// until ctx is cancelled.
+// run loads the variables and collects, retrying with backoff on failure, until ctx ends.
 func (plcWorker *plcWorker) run(ctx context.Context) {
 	retry := backoff{max: plcRetryMax}
 	plcWorker.setStatus(ctx, func(status *plc.MachineStatus) {
@@ -148,8 +143,7 @@ func (plcWorker *plcWorker) waitForReload(ctx context.Context, wait time.Duratio
 	}
 }
 
-// loadVariables reads the machine's PLC variables: the active variables whose address the
-// collector would read from source plc (service.VariableSources), and returns how many.
+// loadVariables loads the active variables read from source plc and returns how many.
 func (plcWorker *plcWorker) loadVariables(ctx context.Context) (int, error) {
 	sources := service.VariableSources(plcWorker.machine.CNCEngine, true)
 	configs, err := plcWorker.collector.service.GetVariableConfig(ctx, plcWorker.machine, sources)
@@ -167,9 +161,7 @@ func (plcWorker *plcWorker) loadVariables(ctx context.Context) (int, error) {
 	return len(plcWorker.variables), nil
 }
 
-// collect subscribes every variable (one ReadAnyBitData / SiemensReadAnyBit call each) and stores what the DLL
-// sends, until a reload is asked for (errPlcReload) or ctx ends. A refused subscribe is returned,
-// so run retries it with backoff; retry is reset once subscribed.
+// collect subscribes every variable and stores what arrives until a reload (errPlcReload) or ctx ends; retry resets once subscribed.
 func (plcWorker *plcWorker) collect(ctx context.Context, retry *backoff) error {
 	machine := plcWorker.machine
 	endpoint := plc.Endpoint(machine.CNCEngine, machine.LiveIP, machine.Port)
@@ -192,6 +184,8 @@ func (plcWorker *plcWorker) collect(ctx context.Context, retry *backoff) error {
 	plcWorker.tellHubReadCodes()
 	plcWorker.log(slog.LevelInfo, "plc: subscribed", "endpoint", endpoint, "variables", len(plcWorker.variables))
 
+	refresh := time.NewTicker(liveRefreshInterval(plcWorker.collector.config.LiveRefresh))
+	defer refresh.Stop()
 	for {
 		select {
 		case <-ctx.Done():
@@ -202,8 +196,35 @@ func (plcWorker *plcWorker) collect(ctx context.Context, retry *backoff) error {
 		case <-subscription.Signal():
 			plcWorker.recordDLLError(ctx, subscription.Stats())
 			plcWorker.takeValues(ctx, subscription.TakeValues())
+		case now := <-refresh.C:
+			plcWorker.refreshLiveValues(ctx, now)
 		}
 	}
+}
+
+// liveRefreshInterval is the CNC worker's LiveRefresh; 0 (every reading) has no tick of its own, so it becomes 1 s.
+func liveRefreshInterval(liveRefresh time.Duration) time.Duration {
+	if liveRefresh <= 0 {
+		return time.Second
+	}
+	return liveRefresh
+}
+
+// refreshLiveValues upserts every last number, changed or not, so updated_at stays fresh like the snapshot variables'.
+func (plcWorker *plcWorker) refreshLiveValues(ctx context.Context, now time.Time) {
+	if !plcWorker.connected {
+		return
+	}
+	liveRows := make([]model.LiveValue, 0, len(plcWorker.lastReads))
+	for variableID, read := range plcWorker.lastReads {
+		variable, found := plcWorker.variables[variableID]
+		if !found || read.status != "" || read.isText || variable.IsText() {
+			continue
+		}
+		number := read.value.Number
+		liveRows = append(liveRows, model.LiveValue{MachineID: plcWorker.machine.ID, VariableID: variableID, Value: &number, UpdatedAt: now})
+	}
+	plcWorker.store(ctx, now, liveRows, nil)
 }
 
 // nodes lists every variable to subscribe: its code as the label, its address as the node id.
@@ -215,9 +236,7 @@ func (plcWorker *plcWorker) nodes() []cnc.VariableNode {
 	return nodes
 }
 
-// takeValues handles the values the DLL sent since the last wake-up: a value saying the controller
-// cannot be reached marks the reader failed (the DLL keeps trying), a good one connected, and the
-// values and node statuses that changed are published and stored.
+// takeValues updates the connection state, then publishes and stores the values and node statuses that changed.
 func (plcWorker *plcWorker) takeValues(ctx context.Context, values []cnc.VariableValue) {
 	reads := make([]plcRead, 0, len(values))
 	unreachable, good := "", false
@@ -257,8 +276,7 @@ func (plcWorker *plcWorker) recordDLLError(ctx context.Context, stats cnc.Stats)
 	plcWorker.markFailed(ctx, stats.LastError)
 }
 
-// changedReads returns the reads that differ from last, the previous read of each variable, and
-// moves last on: an unchanged value or status is left out, so only changes are published and stored.
+// changedReads returns the reads that differ from last and moves last on.
 func changedReads(reads []plcRead, last map[int]plcRead) []plcRead {
 	var changes []plcRead
 	for _, read := range reads {
@@ -271,8 +289,7 @@ func changedReads(reads []plcRead, last map[int]plcRead) []plcRead {
 	return changes
 }
 
-// tellHubReadCodes tells the live hub which codes the reader reads (every subscribed variable but
-// the ones the DLL could not read), whenever that list changes.
+// tellHubReadCodes tells the live hub which codes are read (all but unreadable nodes) when that list changes.
 func (plcWorker *plcWorker) tellHubReadCodes() {
 	codes := make([]string, 0, len(plcWorker.variables))
 	for _, variable := range plcWorker.variables {
@@ -300,8 +317,7 @@ func (plcWorker *plcWorker) markConnected(ctx context.Context) {
 	plcWorker.log(slog.LevelInfo, "plc: receiving values", "variables", len(plcWorker.variables))
 }
 
-// markFailed marks the worker failed with reason for the diagnostics and logs it, unless it shows
-// that already; the subscription stays, the DLL reconnects by itself.
+// markFailed marks the worker failed with reason, once per reason; the subscription stays while the CNC collector reconnects.
 func (plcWorker *plcWorker) markFailed(ctx context.Context, reason string) {
 	if reason == plcWorker.failedWith {
 		return
@@ -329,8 +345,7 @@ func (plcWorker *plcWorker) logUnreadNodes(changes []plcRead) {
 	}
 }
 
-// loadStoredValues reads the last stored numbers, so the first change of each variable after a
-// restart is stored in machine_telementry only when it differs.
+// loadStoredValues loads the last stored numbers so the first value after a restart goes to machine_telementry only when it differs.
 func (plcWorker *plcWorker) loadStoredValues(ctx context.Context) {
 	variableIDs := make([]int, 0, len(plcWorker.variables))
 	for _, variable := range plcWorker.variables {
@@ -351,8 +366,7 @@ func (plcWorker *plcWorker) loadStoredValues(ctx context.Context) {
 	}
 }
 
-// handleChanges takes the values that changed: the screens get them first,
-// then every number is upserted and the changed ones are added to the time series.
+// handleChanges publishes the changed values first, then upserts them and inserts the changed numbers into the time series.
 func (plcWorker *plcWorker) handleChanges(ctx context.Context, changes []plcRead) {
 	now := time.Now()
 	published := make(map[string]any, len(changes))
@@ -409,10 +423,7 @@ func previousText(stored map[int]float64, variableID int) string {
 	return "none"
 }
 
-// store hands liveRows and telemetryRows, read at readAt, to the telemetry queue
-// (RABBITMQ_ENABLED), or upserts and inserts them directly when the queue is off or cannot take
-// them; the stored numbers move on only when the rows are queued or written, so a failed insert
-// is retried with the next change.
+// store queues the rows, or writes them directly when the queue is off or full; stored numbers move on only once queued or written.
 func (plcWorker *plcWorker) store(ctx context.Context, readAt time.Time, liveRows []model.LiveValue, telemetryRows []model.TelemetryValue) {
 	if len(liveRows) == 0 {
 		return
@@ -445,8 +456,7 @@ func (plcWorker *plcWorker) moveStoredOn(liveRows []model.LiveValue) {
 	}
 }
 
-// setStatus updates the machine's diagnostics status, unless the worker is stopping (a newer
-// worker of the same machine may already report).
+// setStatus updates the diagnostics status unless the worker is stopping, since a newer worker may already report.
 func (plcWorker *plcWorker) setStatus(ctx context.Context, change func(status *plc.MachineStatus)) {
 	if ctx.Err() != nil {
 		return

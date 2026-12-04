@@ -60,7 +60,6 @@ func (productService *ProductService) Delete(ctx context.Context, id int64) erro
 	return toProductResponseError(productService.productRepository.Delete(ctx, id))
 }
 
-// productImageOrDefault returns image, or the default product image when it is empty.
 func productImageOrDefault(image string) string {
 	if image == "" {
 		return defaultProductImage
@@ -68,8 +67,7 @@ func productImageOrDefault(image string) string {
 	return image
 }
 
-// toProductResponseError maps repository errors to product responses. Other errors
-// pass through and are sent as ServerError.
+// toProductResponseError maps repository errors to product responses; other errors become a 500.
 func toProductResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

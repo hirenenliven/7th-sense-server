@@ -46,7 +46,6 @@ func (throttle *loginThrottle) isLocked(username string) bool {
 	return entry.count >= maxLoginFailures
 }
 
-// recordFailure counts a failed login for username.
 func (throttle *loginThrottle) recordFailure(username string) {
 	throttle.mutex.Lock()
 	defer throttle.mutex.Unlock()

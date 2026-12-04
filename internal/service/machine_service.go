@@ -318,8 +318,7 @@ func optionalText(value string) *string {
 	return &value
 }
 
-// toMachineResponseError maps repository errors to machine responses. Other errors
-// pass through and are sent as ServerError.
+// toMachineResponseError maps repository errors to machine responses; other errors become a 500.
 func toMachineResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

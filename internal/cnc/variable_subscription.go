@@ -3,40 +3,33 @@ package cnc
 import (
 	"fmt"
 	"strconv"
-	"strings"
 	"sync"
+
+	"7th-sense-server/internal/model"
 )
 
-// The DLL subscribes PLC / sensor variables one by one (ADR 0034): the PLC reader calls the export
-// of the machine's engine once per variable, and the DLL then calls back with the value first and
-// on every change. Nothing is polled. Snapshot fields still come from CNCConnect.
+// Bit watch exports (ADR 0035); they run on the connection CNCConnect opened for the machine:
 //
-//	int ReadAnyBitData(const char* ip, int port, int adrType, int address, int bit,      // Fanuc PMC bit, e.g. F0.7 = 1, 0, 7
-//	                   OnBit onValue, OnBitErr onError);
-//	int SiemensReadAnyBit(const char* ip, int port, const char* user, const char* pass,  // Siemens node id, e.g. /PLC/I4.0
-//	                      const char* nodeId, OnBit onValue, OnBitErr onError);
-//	void __stdcall OnBit(int id, const char* value, int status);
-//	void __stdcall OnBitErr(int id, int code, const char* message);
+//	int  CNCSetBitWatch(const char* ip, int port, CncBitValue* items, int count, OnBits cb)  // 0 = set; again = replace the list
+//	void CNCClearBitWatch(const char* ip, int port)
+//	void OnBits(int16_t connected, CncBitValue* items, int count)  // every 50 ms: the list passed, same order, Value + Status filled
 //
-// Each returns a subscription id (>= 0), stopped with CNCdisconnect(id), or a negative code. The
-// callbacks (shared by every subscription, so they carry the id) are not in the arguments the DLL
-// team gave yet: they and the return value are assumed until the DLL ships (change them only here
-// and in bit_subscription_windows_386.go). OnBit's status is variableStatusOK with the value as
-// text, else a negative code with the reason in value.
+// The callback names no machine, so each connection has its own slot; item i is the variable passed
+// at i and still carries its address, so a late callback of an older list is recognised and dropped.
 const (
-	fanucSubscribeName   = "ReadAnyBitData"
-	siemensSubscribeName = "SiemensReadAnyBit"
+	setBitWatchExport   = "CNCSetBitWatch"
+	clearBitWatchExport = "CNCClearBitWatch"
 )
 
-// onValue status codes.
-const (
-	variableStatusOK          = 0
-	variableStatusUnreachable = -1 // the DLL cannot reach the controller
-	variableStatusBadNode     = -2 // the controller has no such node, or it may not be read
-)
+// siemensNodeNotFound is the bit watch Status of a Siemens node the controller does not have.
+const siemensNodeNotFound = -1
 
-// Target is the controller variables are read from: the machine's live IP, port, CNC engine and
-// login (Siemens).
+// maxNodePathLength is the longest Siemens node id CncBitValue.NodePath holds (128 bytes with the NUL).
+const maxNodePathLength = 127
+
+// Target is the controller variables are read from: the machine's live IP and port (the CNC
+// connection's key in the DLL) and CNC engine. The Siemens login is the one CNCConnect used; the
+// bit watch takes none of its own.
 type Target struct {
 	IP       string
 	Port     int
@@ -63,14 +56,16 @@ type VariableValue struct {
 	Unreachable bool
 }
 
-// VariableSubscriber subscribes to a machine's PLC variables. *Driver does it through
-// ReadAnyBitData / SiemensReadAnyBit; tests use a fake.
+// VariableSubscriber subscribes to a machine's PLC variables. *Driver adds them to the machine's
+// bit watch; tests use a fake.
 type VariableSubscriber interface {
 	SubscribeVariables(target Target, nodes []VariableNode) (*VariableSubscription, error)
 }
 
-// SubscribeVariables asks the DLL for every node of target once; the values then arrive on the
-// returned subscription until it is closed. It may block while the DLL connects.
+// SubscribeVariables adds every node to the bit watch of target's CNC connection; the values then
+// arrive on the returned subscription (every 50 ms) until it is closed. The watch follows the
+// connection: set again on every CNCConnect of the CNC collector, "not reachable" values while
+// there is none. It returns an error only when the DLL has no bit watch.
 func (driver *Driver) SubscribeVariables(target Target, nodes []VariableNode) (*VariableSubscription, error) {
 	return driver.dll.subscribeVariables(target, nodes)
 }
@@ -86,8 +81,8 @@ type VariableSubscription struct {
 	once   sync.Once
 }
 
-// NewVariableSubscription creates an empty subscription that stop ends (the DLL driver's
-// CNCdisconnect; a fake in tests).
+// NewVariableSubscription creates an empty subscription that stop ends (the DLL driver takes its
+// nodes off the bit watch; a fake in tests).
 func NewVariableSubscription(stop func()) *VariableSubscription {
 	return &VariableSubscription{values: map[string]VariableValue{}, signal: make(chan struct{}, 1), stop: stop}
 }
@@ -117,7 +112,7 @@ func (subscription *VariableSubscription) Stats() Stats {
 	return subscription.stats
 }
 
-// Close stops the subscription in the DLL. Later calls do nothing.
+// Close takes the subscription's nodes off the DLL's bit watch. Later calls do nothing.
 func (subscription *VariableSubscription) Close() {
 	subscription.once.Do(func() {
 		if subscription.stop != nil {
@@ -152,34 +147,50 @@ func (subscription *VariableSubscription) wake() {
 	}
 }
 
-// variableValueOf converts one onValue callback: status and the value (or reason) text.
-func variableValueOf(label, nodeID, text string, status int) VariableValue {
-	value := VariableValue{Label: label, NodeID: nodeID}
-	switch {
-	case status == variableStatusOK && text == "":
-		value.Status = "no value"
-	case status == variableStatusOK:
-		value.Value, value.IsText = valueOfText(text)
-	case text == "":
-		value.Status = "DLL status " + strconv.Itoa(status)
-		value.Unreachable = status == variableStatusUnreachable
-	default:
-		value.Status, value.Unreachable = text, status == variableStatusUnreachable
-	}
-	return value
+// watchItem is one CncBitValue's address: what the bit watch reads for a variable.
+type watchItem struct {
+	DataType int16
+	Num      uint16
+	Bit      int16
+	NodePath string
 }
 
-// valueOfText turns the DLL's value text into what the collector stores: a number (booleans 1 / 0)
-// or, when it is neither, text.
-func valueOfText(text string) (value Value, isText bool) {
-	if number, err := strconv.ParseFloat(text, 64); err == nil {
-		return Value{Number: number}, false
+// watchItemOf turns a stored node id into the bit watch address for engine; problem says why it cannot be read ("" = it can).
+func watchItemOf(engine int, nodeID string) (item watchItem, problem string) {
+	switch engine {
+	case model.EngineFanuc:
+		address, ok := ParsePMCAddress(nodeID)
+		if !ok {
+			return watchItem{}, "not a Fanuc PMC address the DLL reads (areas " + pmcAreaLetters + ", e.g. F0.7 or G12)"
+		}
+		return watchItem{DataType: int16(address.Type), Num: uint16(address.Address), Bit: int16(address.Bit)}, ""
+	case model.EngineSiemens:
+		if nodeID == "" || len(nodeID) > maxNodePathLength {
+			return watchItem{}, fmt.Sprintf("a Siemens node id the DLL reads is 1-%d characters", maxNodePathLength)
+		}
+		return watchItem{Bit: -1, NodePath: nodeID}, ""
+	default:
+		return watchItem{}, "PLC variables are read from Fanuc and Siemens controllers only"
 	}
-	switch strings.ToLower(text) {
-	case "true":
-		return Value{Number: 1}, false
-	case "false":
-		return Value{Number: 0}, false
+}
+
+// bitValueOf converts one OnBits item for node into its value or the reason it has none.
+func bitValueOf(node VariableNode, engine int, value int32, status int16, connected bool) VariableValue {
+	read := VariableValue{Label: node.Label, NodeID: node.NodeID}
+	switch {
+	case !connected:
+		read.Status, read.Unreachable = "the DLL does not reach the controller", true
+	case status == siemensNodeNotFound && engine == model.EngineSiemens:
+		read.Status = "node not found on the controller (DLL status -1)"
+	case status != 0:
+		read.Status = "DLL status " + strconv.Itoa(int(status))
+	default:
+		read.Value = Value{Number: float64(value)}
 	}
-	return Value{Text: text}, true
+	return read
+}
+
+// unreachableValue is node's value while its bit watch is not running.
+func unreachableValue(node VariableNode, reason string) VariableValue {
+	return VariableValue{Label: node.Label, NodeID: node.NodeID, Status: reason, Unreachable: true}
 }

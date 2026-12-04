@@ -1,24 +1,70 @@
 package cnc
 
-import "testing"
+import (
+	"strings"
+	"testing"
 
-// TestVariableValueOf checks how one onValue callback (status + text) becomes a value.
-func TestVariableValueOf(t *testing.T) {
+	"7th-sense-server/internal/model"
+)
+
+// TestWatchItemOfFanuc checks how a Fanuc node id becomes the bit watch's DataType / Num / Bit.
+func TestWatchItemOfFanuc(t *testing.T) {
 	cases := []struct {
-		name   string
-		status int
-		text   string
-		want   VariableValue
+		nodeID  string
+		want    watchItem
+		problem bool
 	}{
-		{"number", variableStatusOK, "41.5", VariableValue{Value: Value{Number: 41.5}}},
-		{"boolean", variableStatusOK, "TRUE", VariableValue{Value: Value{Number: 1}}},
-		{"text", variableStatusOK, "MAIN.MPF", VariableValue{Value: Value{Text: "MAIN.MPF"}, IsText: true}},
-		{"empty", variableStatusOK, "", VariableValue{Status: "no value"}},
-		{"bad node", variableStatusBadNode, "BadNodeIdUnknown", VariableValue{Status: "BadNodeIdUnknown"}},
-		{"unreachable", variableStatusUnreachable, "", VariableValue{Status: "DLL status -1", Unreachable: true}},
+		{"F0.7", watchItem{DataType: 1, Num: 0, Bit: 7}, false},
+		{"X4.0", watchItem{DataType: 3, Num: 4, Bit: 0}, false},
+		{"G12", watchItem{DataType: 0, Num: 12, Bit: -1}, false},
+		{"D200", watchItem{DataType: 9, Num: 200, Bit: -1}, false},
+		{"M0.0", watchItem{}, true},
+		{"/PLC/I4.0", watchItem{}, true}, // a Siemens default on a Fanuc machine
 	}
 	for _, testCase := range cases {
-		if got := variableValueOf("", "", testCase.text, testCase.status); got != testCase.want {
+		item, problem := watchItemOf(model.EngineFanuc, testCase.nodeID)
+		if item != testCase.want || (problem != "") != testCase.problem {
+			t.Errorf("%s: got %+v %q", testCase.nodeID, item, problem)
+		}
+	}
+}
+
+// TestWatchItemOfSiemens checks that a Siemens node id goes to NodePath as stored, Bit -1.
+func TestWatchItemOfSiemens(t *testing.T) {
+	for _, nodeID := range []string{"/Plc/I4.0", "/Plc/DB10.DBX0.1", "/Channel/MachineAxis/aaLoad[u1,1]", "ns=2;s=/Plc/I4.0"} {
+		if item, problem := watchItemOf(model.EngineSiemens, nodeID); problem != "" || item != (watchItem{Bit: -1, NodePath: nodeID}) {
+			t.Errorf("%s: got %+v %q", nodeID, item, problem)
+		}
+	}
+	if _, problem := watchItemOf(model.EngineSiemens, strings.Repeat("a", maxNodePathLength+1)); problem == "" {
+		t.Error("a node id longer than NodePath was accepted")
+	}
+	if _, problem := watchItemOf(model.EngineSyntec, "F0.7"); problem == "" {
+		t.Error("a Syntec machine was given a PLC item")
+	}
+}
+
+// TestBitValueOf checks how one item of an OnBits callback becomes a value.
+func TestBitValueOf(t *testing.T) {
+	node := VariableNode{Label: "doorClosed", NodeID: "X4.0"}
+	cases := []struct {
+		name      string
+		engine    int
+		value     int32
+		status    int16
+		connected bool
+		want      VariableValue
+	}{
+		{"Fanuc bit", model.EngineFanuc, 1, 0, true, VariableValue{Value: Value{Number: 1}}},
+		{"Fanuc byte", model.EngineFanuc, 140, 0, true, VariableValue{Value: Value{Number: 140}}},
+		{"Fanuc read error", model.EngineFanuc, 0, 3, true, VariableValue{Status: "DLL status 3"}},
+		{"Siemens load", model.EngineSiemens, 11, 0, true, VariableValue{Value: Value{Number: 11}}},
+		{"Siemens node not found", model.EngineSiemens, 0, -1, true, VariableValue{Status: "node not found on the controller (DLL status -1)"}},
+		{"not connected", model.EngineSiemens, 0, 0, false, VariableValue{Status: "the DLL does not reach the controller", Unreachable: true}},
+	}
+	for _, testCase := range cases {
+		testCase.want.Label, testCase.want.NodeID = node.Label, node.NodeID
+		if got := bitValueOf(node, testCase.engine, testCase.value, testCase.status, testCase.connected); got != testCase.want {
 			t.Errorf("%s: got %+v, want %+v", testCase.name, got, testCase.want)
 		}
 	}

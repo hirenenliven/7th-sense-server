@@ -83,8 +83,7 @@ func (userSupervisorService *UserSupervisorService) checkCell(ctx context.Contex
 	return err
 }
 
-// toUserSupervisorResponseError maps repository errors to supervisor responses. Other errors
-// pass through and are sent as ServerError.
+// toUserSupervisorResponseError maps repository errors to supervisor responses; other errors become a 500.
 func toUserSupervisorResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

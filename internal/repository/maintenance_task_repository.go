@@ -61,7 +61,7 @@ func (taskRepository *MaintenanceTaskRepository) FindByID(ctx context.Context, i
 	return task, mapMaintenanceTaskError("find maintenance task", err)
 }
 
-// Create adds an active task and returns it; ErrDuplicateName when the description is taken
+// Create adds a task with status and returns it; ErrDuplicateName when the description is taken
 // (case-insensitive).
 func (taskRepository *MaintenanceTaskRepository) Create(ctx context.Context, description, status string) (model.MaintenanceTask, error) {
 	query := `WITH saved AS (

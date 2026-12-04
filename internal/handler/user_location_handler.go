@@ -9,8 +9,8 @@ import (
 )
 
 // UserLocationHandler handles HTTP requests for the user's locations (/user-location).
-// Every request acts for the current user (middleware.Authenticate); an admin may act
-// for another user with ?userId=<id> (see targetUserID).
+// Every request works on the current user's company rows; the superadmin may name
+// another user with ?userId=<id> (see targetUserID).
 type UserLocationHandler struct {
 	service *service.UserLocationService
 }

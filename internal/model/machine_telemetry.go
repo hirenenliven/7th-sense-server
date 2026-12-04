@@ -63,7 +63,7 @@ type MonitoredMachine struct {
 }
 
 // ReadsPLCVariables reports whether the PLC reader reads the PLC variables of machines of engine:
-// Fanuc and Siemens, whose PLC the CNC DLL's ReadAnyBitData / SiemensReadAnyBit reads (FOCAS / OPC UA inside the DLL).
+// Fanuc and Siemens, whose PLC the CNC DLL's bit watch reads (FOCAS PMC / OPC UA inside the DLL).
 func ReadsPLCVariables(engine *int) bool {
 	return engine != nil && (*engine == EngineFanuc || *engine == EngineSiemens)
 }
@@ -95,13 +95,12 @@ type VariableConfig struct {
 	Address       string   `db:"address"`
 }
 
-// IsText reports whether the variable holds text (machine_telementry.value_text).
+// IsText reports whether the variable holds text (published live, never stored).
 func (variable VariableConfig) IsText() bool {
 	return variable.DataType == "text"
 }
 
-// LiveValue is one row of machine_variable_values: the latest value for a machine-variable.
-// Only numeric values are cached here (value_text is not stored in this table).
+// LiveValue is one row of machine_variable_values: the latest numeric value for a machine-variable.
 type LiveValue struct {
 	MachineID  int64
 	VariableID int
@@ -120,7 +119,7 @@ type TelemetryValue struct {
 // Readers a TelemetryReading comes from.
 const (
 	TelemetrySourceCNC = "cnc" // the CNC DLL snapshot (monitor/worker.go)
-	TelemetrySourcePLC = "plc" // the OPC UA PLC reader (monitor/plc_worker.go)
+	TelemetrySourcePLC = "plc" // the PLC reader on the DLL's bit watch (monitor/plc_worker.go)
 )
 
 // TelemetryReading is one message of the telemetry queue (ADR 0024): the machine_variable_values

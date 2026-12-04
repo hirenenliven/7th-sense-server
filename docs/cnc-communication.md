@@ -57,7 +57,9 @@ Data flow (event-driven, no polling in the client):
 ### 4.1 Function Signatures
 
 ```c
-// Starts the background worker, opens network sockets, and begins polling
+// Starts the background worker, opens network sockets, and begins polling.
+// The connection is keyed by ip:port: returns 0 on success (not an id), < 0 on failure;
+// connecting the same ip:port again replaces its callbacks.
 int32_t CNCConnect(
     const char* ip,          // controller IP address (ANSI, NUL-terminated)
     int32_t     port,        // controller port (e.g. 4840)
@@ -67,7 +69,24 @@ int32_t CNCConnect(
 );
 
 // Stops polling threads and releases underlying protocol sockets
-void CNCdisconnect(int32_t machineId);
+void CNCdisconnect(const char* ip, int32_t port);
+
+// PLC / sensor bits on the same connection (call after CNCConnect; ADR 0035).
+// The DLL reads the list every 50 ms and calls cb with the whole list, changed or not.
+int32_t CNCSetBitWatch(const char* ip, int32_t port,
+                       CncBitValue* items, int32_t count,   // 0 = set; calling again replaces the list
+                       uintptr_t cb);  // stdcall: void OnBits(int16_t connected, CncBitValue* items, int32_t count)
+void CNCClearBitWatch(const char* ip, int32_t port);       // before CNCdisconnect
+
+// CncBitValue, #pragma pack(8), 144 bytes; items come back in the order passed, Value + Status filled
+typedef struct {
+    int16_t  DataType;      // Fanuc PMC area: 0 G, 1 F, 2 Y, 3 X, 4 A, 5 R, 6 T, 7 K, 8 C, 9 D
+    uint16_t Num;           // Fanuc PMC byte (X4.0 -> 4)
+    int16_t  Bit;           // 0..7 = one bit (0 / 1), -1 = whole byte (0..255) / Siemens node value
+    int32_t  Value;         // filled by the DLL
+    int16_t  Status;        // filled by the DLL: 0 = read (Siemens -1 = node not found)
+    char     NodePath[128]; // Siemens node id, e.g. "/Plc/I4.0"
+} CncBitValue;
 ```
 
 ### 4.2 Machine Identifier Mapping

@@ -98,8 +98,7 @@ func (userLineService *UserLineService) checkShop(ctx context.Context, userID, u
 	return err
 }
 
-// toUserLineResponseError maps repository errors to line responses. Other errors
-// pass through and are sent as ServerError.
+// toUserLineResponseError maps repository errors to line responses; other errors become a 500.
 func toUserLineResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

@@ -38,7 +38,6 @@ type Handlers struct {
 	Break             *handler.BreakHandler
 	Holiday           *handler.HolidayHandler
 	LicenceKey        *handler.LicenceKeyHandler
-	// ProductionSchedule serves /production-schedules
 	ProductionSchedule *handler.ProductionScheduleHandler
 	// Organization (per user): country → state → city → … → supervisor
 	UserCountry    *handler.UserCountryHandler
@@ -50,7 +49,7 @@ type Handlers struct {
 	UserCell       *handler.UserCellHandler
 	UserSupervisor *handler.UserSupervisorHandler
 	Role           *handler.RoleHandler
-	// Health serves /health/machines/{id}/modes (mode history of a machine)
+	// Health serves the public /health/machines routes (current modes, mode and cycle history)
 	Health *handler.HealthHandler
 	// MachineCycle serves /machine-cycles (cycles the CNC collector recorded; read only)
 	MachineCycle *handler.MachineCycleHandler
@@ -96,7 +95,6 @@ func New(handlers Handlers, authenticate middleware.Middleware) http.Handler {
 		router.Handle("GET /api-docs", http.RedirectHandler("/api-docs/index.html", http.StatusMovedPermanently))
 	}
 
-	// Register API versions behind authentication
 	protectedRouter := http.NewServeMux()
 	registerV1Routes(protectedRouter, handlers)
 	router.Handle(apiPrefix+"/", authenticate(protectedRouter))

@@ -71,7 +71,7 @@ type PartProcessFields struct {
 // production times are not sent: the service adds them up from the processes.
 type PartFields struct {
 	UserID      int64               `json:"userId"`      // customer that owns the part
-	ClienteleID *int64              `json:"clienteleId"` // optional; no clientele table yet
+	ClienteleID *int64              `json:"clienteleId"` // optional; one of the customer's clienteles
 	PartNo      string              `json:"partNo"`
 	PartName    string              `json:"partName"`
 	PartCount   int                 `json:"partCount"`

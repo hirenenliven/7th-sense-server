@@ -202,7 +202,7 @@ func (dashboardHandler *DashboardHandler) GetMachineSummaries(writer http.Respon
 		return
 	}
 	date := request.URL.Query().Get("date")
-	// Only the day is checked: the machines are every one the user may read
+	// MachineID is a placeholder so only the date is validated; the summaries cover every machine the user may read
 	dateRequest := dto.MachineCycleListRequest{MachineID: 1, From: date, To: date}
 	if err := dateRequest.Validate(); err != nil {
 		response.SendResponse(writer, request, err, nil)

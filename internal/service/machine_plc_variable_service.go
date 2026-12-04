@@ -18,11 +18,10 @@ import (
 )
 
 // MachinePlcVariableService holds the rules of a machine's PLC node ids: each PLC variable reads
-// its default node id until the superadmin gives the machine its own,
-// and saving the default (or resetting) drops the machine's own again. The collector picks up
-// every change through machine_variables' cnc_config_changed trigger. Each row also says what the
-// machine's PLC reader does with it, and node ids can be read once to test them
-// (machine_plc_node_probe.go).
+// its default node id until the superadmin gives the machine its own, and saving the default (or
+// resetting) drops the machine's own again. The collector picks up every change through
+// machine_variables' cnc_config_changed trigger. Each row also says what the machine's PLC reader
+// does with it, and node ids can be read once to test them (machine_plc_node_probe.go).
 type MachinePlcVariableService struct {
 	dbPool                *pgxpool.Pool
 	plcVariableRepository *repository.MachinePlcVariableRepository

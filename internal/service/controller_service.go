@@ -103,8 +103,7 @@ func (controllerService *ControllerService) checkBrand(ctx context.Context, bran
 	return nil
 }
 
-// toControllerResponseError maps repository errors to controller responses. Other errors
-// pass through and are sent as ServerError.
+// toControllerResponseError maps repository errors to controller responses; other errors become a 500.
 func toControllerResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

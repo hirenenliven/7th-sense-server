@@ -40,3 +40,13 @@ func TestSnapshotModeFieldOffsets(t *testing.T) {
 		}
 	}
 }
+
+// The bit watch item must match the DLL's CncBitValue: 144 bytes, NodePath at byte 14.
+func TestBitValueLayout(t *testing.T) {
+	if size := unsafe.Sizeof(cncBitValue{}); size != bitValueSize {
+		t.Fatalf("cncBitValue is %d bytes, the DLL expects %d", size, bitValueSize)
+	}
+	if offset := unsafe.Offsetof(cncBitValue{}.NodePath); offset != 14 {
+		t.Fatalf("NodePath is at byte %d, the DLL reads it at 14", offset)
+	}
+}

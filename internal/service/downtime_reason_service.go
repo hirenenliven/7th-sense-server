@@ -127,8 +127,7 @@ func downtimeReasonFromFields(fields dto.DowntimeReasonFields) model.DowntimeRea
 	}
 }
 
-// toDowntimeReasonResponseError maps repository errors to downtime reason responses. Other
-// errors pass through and are sent as ServerError.
+// toDowntimeReasonResponseError maps repository errors to downtime reason responses; other errors become a 500.
 func toDowntimeReasonResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

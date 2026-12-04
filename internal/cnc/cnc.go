@@ -26,8 +26,8 @@ var (
 	ErrNoSiemensLogin = errors.New("cnc: Siemens machine has no username or password; set them on the machine")
 )
 
-// SourceSnapshot is the only variable source the current DLL can read: a field of its
-// CncMasterSnapshot. 'plc' and 'nc' addresses need a DLL read function (plan §12).
+// SourceSnapshot is the variable source of a CncMasterSnapshot field. 'plc' addresses are read
+// on the DLL's bit watch (variable_subscription.go); 'nc' ones need a DLL read function.
 const SourceSnapshot = "snapshot"
 
 // Value is one snapshot field: Text for text fields, Number for the rest.
@@ -158,7 +158,7 @@ func (driver *Driver) Name() string {
 	return driver.name
 }
 
-// Sources returns the variable sources the driver can read.
+// Sources returns the variable sources a Connection reads (the snapshot).
 func (driver *Driver) Sources() []string {
 	return []string{SourceSnapshot}
 }

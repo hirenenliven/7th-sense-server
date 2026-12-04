@@ -240,8 +240,7 @@ func checkNoOverlap(ctx context.Context, reasonRepository *repository.MachineMod
 	return nil
 }
 
-// toMachineModeReasonResponseError maps repository errors to responses. Other errors pass through
-// and are sent as ServerError.
+// toMachineModeReasonResponseError maps repository errors to responses; other errors become a 500.
 func toMachineModeReasonResponseError(err error) error {
 	if errors.Is(err, repository.ErrNotFound) {
 		return response.NewError(http.StatusNotFound, "Machine mode reason not found")

@@ -14,12 +14,13 @@ import (
 // plcNodeTestWait is how long a node test waits for the DLL's first value of every node id.
 const plcNodeTestWait = 10 * time.Second
 
-// TestNodeIDs subscribes the node ids through the CNC DLL's ReadAnyBitData / SiemensReadAnyBit like the PLC reader
-// (live IP and port, login; ADR 0034), takes the first value the DLL sends for each and closes the
-// subscription again. Nothing is stored or published. A
+// TestNodeIDs adds the node ids to the bit watch of the machine's CNC connection like the PLC reader
+// (ADR 0035), takes the first value the DLL sends for each and takes them off again. Nothing is
+// stored or published; the PLC reader's own values go on meanwhile. A
 // machine the PLC reader does not read (neither Fanuc nor Siemens) or without an address, or a server that
-// cannot read (PLC_ENABLED off, DLL not loaded), is not tried (tested = false); a connect or read
-// failure is part of the answer (connected = false, message, hint), not an error.
+// cannot read (PLC_ENABLED off, DLL not loaded), is not tried (tested = false); a machine the CNC
+// collector has not connected, or a read failure, is part of the answer (connected = false,
+// message, hint), not an error.
 func (plcVariableService *MachinePlcVariableService) TestNodeIDs(ctx context.Context, actor model.AuthUser, machineID int64, request dto.TestPlcNodeIDsRequest) (dto.PlcNodeTestResponse, error) {
 	machine, err := plcVariableService.machineService.GetByID(ctx, actor, nil, machineID)
 	if err != nil {
@@ -43,7 +44,7 @@ func (plcVariableService *MachinePlcVariableService) TestNodeIDs(ctx context.Con
 		return test, nil
 	case !plcVariableService.plcConfig.Enabled || plcVariableService.subscriber == nil:
 		test.Message = "PLC node IDs are read through the CNC DLL, which this server does not use for PLC variables now."
-		test.Hint = "Set PLC_ENABLED=true (with a DLL whose ReadAnyBitData / SiemensReadAnyBit subscribe) and run the 32-bit build."
+		test.Hint = "Set PLC_ENABLED=true (with a DLL that has CNCSetBitWatch) and run the 32-bit build."
 		return test, nil
 	case machine.LiveIP == "" || machine.Port <= 0:
 		test.Message = "The machine has no Live IP or Port."
@@ -57,8 +58,7 @@ func (plcVariableService *MachinePlcVariableService) TestNodeIDs(ctx context.Con
 	return test, nil
 }
 
-// readNodeIDs subscribes nodeIDs (each its own label) on the machine's controller of engine and fills test with the first value of each
-// that arrives within plcNodeTestWait; a node id without one is reported as such.
+// readNodeIDs subscribes nodeIDs and fills test with the first value of each within plcNodeTestWait.
 func (plcVariableService *MachinePlcVariableService) readNodeIDs(ctx context.Context, machine model.Machine, engine int, nodeIDs []string, test *dto.PlcNodeTestResponse) {
 	target := cnc.Target{IP: machine.LiveIP, Port: machine.Port, Engine: engine,
 		Username: machine.Username, Password: machine.Password}
@@ -107,9 +107,7 @@ func (plcVariableService *MachinePlcVariableService) readNodeIDs(ctx context.Con
 	}
 }
 
-// waitForFirstValues collects the first value the DLL sends for each label until count have
-// arrived, plcNodeTestWait passes or ctx ends. unreachable is the DLL's reason when it said it
-// cannot reach the controller.
+// waitForFirstValues collects first values until count arrived, plcNodeTestWait passes or ctx ends; unreachable with no value ends it at once.
 func waitForFirstValues(ctx context.Context, subscription *cnc.VariableSubscription, count int) (values map[string]cnc.VariableValue, unreachable string) {
 	values = make(map[string]cnc.VariableValue, count)
 	timeout := time.NewTimer(plcNodeTestWait)
@@ -129,6 +127,9 @@ func waitForFirstValues(ctx context.Context, subscription *cnc.VariableSubscript
 				if _, found := values[value.Label]; !found {
 					values[value.Label] = value
 				}
+			}
+			if len(values) == 0 && unreachable != "" {
+				return values, unreachable
 			}
 		}
 	}

@@ -161,8 +161,7 @@ func clienteleFromFields(fields dto.ClienteleFields) model.Clientele {
 	}
 }
 
-// toClienteleResponseError maps repository errors to clientele responses. Other
-// errors pass through and are sent as ServerError.
+// toClienteleResponseError maps repository errors to clientele responses; other errors become a 500.
 func toClienteleResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

@@ -44,12 +44,12 @@ type MachineDiagnosticsResponse struct {
 	OpMode      string                      `json:"opMode"`
 	Checks      []DiagnosticCheck           `json:"checks"`
 	Variables   []DiagnosticVariableRow     `json:"variables"` // the CNC DLL's (snapshot) variables
-	PLC         DiagnosticPLC               `json:"plc"`       // the OPC UA PLC reader's side
+	PLC         DiagnosticPLC               `json:"plc"`       // the PLC reader's side
 	Events      []model.DiagnosticEvent     `json:"events"`
 }
 
-// DiagnosticPLC is what the PLC reader (ReadAnyBitData / SiemensReadAnyBit of the CNC DLL, ADR 0034) does for the machine: whether it reads
-// it, its connection, a sentence on what is wrong with the hint to fix it, and every PLC variable.
+// DiagnosticPLC is what the PLC reader (the CNC DLL's bit watch, ADR 0035) does for the machine:
+// whether it reads it, its connection, what is wrong with a hint to fix it, and every PLC variable.
 type DiagnosticPLC struct {
 	Enabled        bool                    `json:"enabled"`   // PLC_ENABLED
 	Supported      bool                    `json:"supported"` // a Fanuc or Siemens controller (model.ReadsPLCVariables)

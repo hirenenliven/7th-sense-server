@@ -23,8 +23,8 @@ const ApplicationURI = "urn:go-opcua-client"
 // certificate, so a short life would silently stop every Siemens connection when it ends.
 const certificateValidity = 10 * 365 * 24 * time.Hour
 
-// Paths are the client certificate and key files (DER) the CNC DLL and the OPC UA PLC reader
-// present to Siemens controllers.
+// Paths are the client certificate and key files (DER) the CNC DLL presents to Siemens
+// controllers.
 type Paths struct {
 	CertificateFile string
 	PrivateKeyFile  string

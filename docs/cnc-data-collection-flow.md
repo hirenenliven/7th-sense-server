@@ -104,12 +104,14 @@ data. Steps 19–20 run at shutdown.
   - `internal/cnc/dll_windows_386.go` → `loadDLL`, `findLibDir`, `setDllDirectory`
   - `internal/cnc/dll_other.go` → `loadDLL` (non-386 builds: always returns `ErrNotSupported`)
 - **What it does:**
-  1. Checks that the Go snapshot struct is exactly **34,440 bytes**, the same size as the DLL's C++ struct.
+  1. Checks that the Go snapshot struct is exactly **34,440 bytes** and the bit watch item 144 bytes, the same sizes as the DLL's C++ structs.
   2. Finds the `Lib` folder: first next to the `.exe`, then in the working directory (`findLibDir`).
   3. Tells Windows to look for the DLL's own dependencies in that folder (`setDllDirectory`).
-  4. Loads `CncCommunication.dll` and finds two functions in it: `CNCConnect` and `CNCdisconnect`.
-  5. Creates **callback slots**: `CNC_SLOTS` of them (default 300, max 990). Each slot is a pair of
-     Go functions the DLL calls: one for data (`onData`), one for errors (`onError`).
+  4. Loads `CncCommunication.dll` and finds `CNCConnect` and `CNCdisconnect` in it (`CNCSetBitWatch` /
+     `CNCClearBitWatch` are looked up when the PLC reader first subscribes).
+  5. Creates **callback slots**: `CNC_SLOTS` of them (default 300, max 660). Each slot is three
+     Go functions the DLL calls: one for data (`onData`), one for errors (`onError`) and one for the
+     PLC bit watch (`onBits`, ADR 0035).
 - **What can happen:**
 
   | Result | What the server does |
@@ -120,7 +122,7 @@ data. Steps 19–20 run at shutdown.
 
 - **Why slots?** The DLL's callback does not say which machine sent the data. So every connected
   machine gets its own slot, and the slot knows its machine. Go allows only about 2,000 callbacks per
-  process (2 per slot), so the maximum is 990 slots = 990 machines.
+  process (3 per slot), so the maximum is 660 slots = 660 machines.
 
 ### Step 3 — Run the collector in the background
 - **File:** `internal/collector/supervisor.go`
@@ -255,6 +257,8 @@ so the worker needs no locks for its own data.
   4. Calls `CNCConnect(ip, port, dataCallback, errorCallback, engine)`. The DLL starts its own
      thread that polls the machine.
   5. A negative result means the connect failed: the slot is freed again.
+  6. On success the PLC variables subscribed for this ip:port (PLC reader, node test) are set on the
+     new connection's bit watch (`bitWatches.attach` → `CNCSetBitWatch`, ADR 0035).
 - **Result in the database:**
 
   | Result | Event in `machine_events` |
@@ -432,7 +436,7 @@ sequenceDiagram
 ### Step 17 — Disconnect and try again
 - **File:** `internal/monitor/worker.go`
 - **Functions:** `worker.runConnectionLoop`, `worker.recordDisconnection`
-- **Calls:** `Connection.Disconnect` → DLL `CNCdisconnect`, then the slot is freed (`releaseSlot`)
+- **Calls:** `Connection.Disconnect` → DLL `CNCClearBitWatch` + `CNCdisconnect(ip, port)`, then the slot is freed (`releaseSlot`)
 - **What it does:**
   1. Disconnects. From this moment late callbacks from the DLL are ignored.
   2. Stores a `stale` event (if it went stale or quiet) and a `disconnected` event.
@@ -528,7 +532,7 @@ Errors are always written, whatever the switch.
 | Setting | Default | Meaning |
 |---|---|---|
 | `CNC_ENABLED` | `true` | `false` = API only, no collection |
-| `CNC_SLOTS` | `300` | Most machines the server can connect (max 990) |
+| `CNC_SLOTS` | `300` | Most machines the server can connect (max 660) |
 | `CNC_LIB_DIR` | `Lib` | Folder with the DLL |
 | `CNC_DLL_NAME` | `CncCommunication.dll` | DLL file name |
 | `CNC_STALE_SEC` | `30` | Seconds without a connected reading, while the DLL says not connected, before a connection counts as dead (Offline) |
@@ -603,7 +607,7 @@ are counted in `machine_live_status.dropped_count` instead.
 | Server does not start: "needs a 32-bit build" | Start with `.\run.ps1` / `go tool air`, or set `CNC_ENABLED=false` (step 3) |
 | Log: `cnc dll unavailable` | DLL or its dependencies missing in `Lib\` (step 3) |
 | Machine never connects, `config_error` "no cnc_engine" | Set `controllers.cnc_engine` and save the machine (step 10) |
-| `config_error` "no free callback slot" | Raise `CNC_SLOTS` (max 990) (step 12) |
+| `config_error` "no free callback slot" | Raise `CNC_SLOTS` (max 660) (step 12) |
 | Many `connect_failed` | Machine IP / port / network; check `machine_events.message` (step 12) |
 | Machine keeps going `stale` | Machine is reachable but sends no connected data (step 16) |
 | A value is never stored | Its address does not match a snapshot field (see `config_error`), it is a text variable, or it has no variable in `cnc_variables` (steps 10, 15) |

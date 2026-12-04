@@ -99,8 +99,7 @@ func (userShopService *UserShopService) checkLocation(ctx context.Context, userI
 	return err
 }
 
-// toUserShopResponseError maps repository errors to shop responses. Other errors
-// pass through and are sent as ServerError.
+// toUserShopResponseError maps repository errors to shop responses; other errors become a 500.
 func toUserShopResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

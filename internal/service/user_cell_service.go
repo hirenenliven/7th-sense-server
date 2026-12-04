@@ -91,8 +91,7 @@ func (userCellService *UserCellService) checkLine(ctx context.Context, userID, u
 	return err
 }
 
-// toUserCellResponseError maps repository errors to cell responses. Other errors
-// pass through and are sent as ServerError.
+// toUserCellResponseError maps repository errors to cell responses; other errors become a 500.
 func toUserCellResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

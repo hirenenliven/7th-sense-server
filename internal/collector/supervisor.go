@@ -4,7 +4,8 @@
 //
 // The CNC DLL is 32-bit, so the server must be built with GOARCH=386 to collect data (Air does
 // this, see .air.toml, run.ps1 and build.ps1). Both collectors read through the DLL: the CNC
-// collector its snapshot, the PLC reader the PLC variables it subscribes with ReadAnyBitData / SiemensReadAnyBit (PLC_ENABLED).
+// collector its snapshot, the PLC reader the PLC variables it puts on the bit watch of the same
+// connection (CNCSetBitWatch, PLC_ENABLED).
 package collector
 
 import (
@@ -78,7 +79,7 @@ func (supervisor *Supervisor) StartTelemetryQueue() {
 // openWriterPool opens RABBITMQ_CONSUMERS connections for the queue writers alone (ADR 0027): on
 // the shared pool, the direct writes of every worker under overload took the connections and the
 // writers slowed down exactly when the queue grew. When it cannot be opened the writers share
-// the main pool, as before.
+// the main pool.
 func (supervisor *Supervisor) openWriterPool() *pgxpool.Pool {
 	writerConfig := supervisor.dbConfig
 	writerConfig.MaxConns = supervisor.rabbitConfig.Consumers
@@ -115,16 +116,15 @@ func (supervisor *Supervisor) StartCNCDataCollection(driver *cnc.Driver) error {
 		return nil
 	}
 
-	// DATA_COLLECTION_STEP_3.2: Initializing/creating the service and repository objects - nothing more than that.
+	// DATA_COLLECTION_STEP_3.2: Create the telemetry service and repository.
 	telemetryService := service.NewMachineTelemetryService(supervisor.dbPool,
 		repository.NewMachineTelemetryRepository(supervisor.dbPool))
 
-	// DATA_COLLECTION_STEP_4: Run the collector in the background so the HTTP server starts without waiting for the database or the machines.
-	// Background goroutine pattern in Go: wg.Add(1) before starting goroutine, defer wg.Done() inside goroutine,
-	// and wg.Wait() to wait for completion during shutdown.
-	supervisor.wg.Add(1) // "I'm starting 1 background task"
+	// DATA_COLLECTION_STEP_4: Run the collector in the background so the HTTP server starts without
+	// waiting for the database or the machines.
+	supervisor.wg.Add(1)
 	go func() {
-		defer supervisor.wg.Done() // "I'll say I'm done when finished"
+		defer supervisor.wg.Done()
 		supervisor.runCollectorWithRetry(supervisor.ctx, telemetryService, driver)
 	}()
 	slog.Info("cnc data collection started")
@@ -132,8 +132,9 @@ func (supervisor *Supervisor) StartCNCDataCollection(driver *cnc.Driver) error {
 }
 
 // StartPLCDataCollection starts the PLC collector in a background goroutine when PLC_ENABLED and
-// the DLL is loaded: the PLC variables of every active Fanuc and Siemens machine are subscribed through
-// driver's ReadAnyBitData / SiemensReadAnyBit. board receives each machine's reader status (the diagnostics read it).
+// the DLL is loaded: the PLC variables of every active Fanuc and Siemens machine are subscribed
+// through driver's bit watch on each machine's CNC connection. board receives each machine's
+// reader status (the diagnostics read it).
 func (supervisor *Supervisor) StartPLCDataCollection(board *plc.StatusBoard, driver *cnc.Driver) {
 	if !supervisor.config.PLC.Enabled {
 		slog.Info("plc data collection off (PLC_ENABLED=false)")
@@ -165,7 +166,7 @@ func (supervisor *Supervisor) Stop() {
 	supervisor.cancel()
 	done := make(chan struct{})
 	go func() {
-		supervisor.wg.Wait() // "Wait until all tasks say they're done"
+		supervisor.wg.Wait()
 		close(done)
 	}()
 	select {

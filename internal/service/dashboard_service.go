@@ -129,11 +129,10 @@ func (dashboardService *DashboardService) GetModeTotals(ctx context.Context, act
 }
 
 // GetOEE returns one OEE row per day with planned time, over all the machines together
-// (weighted by time and cycles, see oeeSum): availability = run time / planned time, performance = standard cycle time × parts counted
-// (ProgramPartCount) / run time of the completed cycles that have a standard time, quality =
-// completed / closed cycles. Planned time
-// is the day (or the shifts picked); "with schedule" counts only the customer's shifts that
-// work that weekday, and planned stops are left out.
+// (weighted, see oeeSum): availability = run time / planned time, performance = standard cycle
+// time × parts (ProgramPartCount) / production time of the completed cycles that have a standard
+// time, quality = completed / closed cycles. Planned time is the day (or the shifts picked) minus
+// planned stops; "with schedule" counts only the customer's shifts that work that weekday.
 func (dashboardService *DashboardService) GetOEE(ctx context.Context, actor model.AuthUser, dashboardRequest dto.DashboardRequest) (dto.OEEResponse, error) {
 	now := time.Now()
 	machines, err := dashboardService.machinesFor(ctx, actor, dashboardRequest.MachineIDs)
@@ -786,8 +785,8 @@ func hours(seconds float64) float64 { return math.Round(seconds/36) / 100 }
 
 func round1(value float64) float64 { return math.Round(value*10) / 10 }
 
-// GetAxisValues returns the Machine Health X, Y, Z charts (server ADR 0018): the series of axisRequest's set over its range; "Machine not
-// found" when actor may not read the machine.
+// GetAxisValues returns the Machine Health X, Y, Z charts (server ADR 0019): the series of
+// axisRequest's set over its range; "Machine not found" when actor may not read the machine.
 func (dashboardService *DashboardService) GetAxisValues(ctx context.Context, actor model.AuthUser, axisRequest dto.AxisValuesRequest) (dto.AxisValuesResponse, error) {
 	machine, err := dashboardService.machineService.GetByID(ctx, actor, nil, axisRequest.MachineID)
 	if err != nil {

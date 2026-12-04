@@ -17,7 +17,7 @@ Today (verified in code, 2026-11-19):
   - plus mode changes, events, cycles and status rows (low volume).
 - Each write is its own statement with a 5 s timeout (`writeTimeout`). A failed telemetry insert is dropped (`dropped_count`).
 - `db.Connect` uses `pgxpool.New` with defaults: **MaxConns = max(4, CPU count)**. With 1000 workers each writing per reading, the workers queue for a handful of connections, and readings back up behind the database.
-- One process holds at most 990 machines (`CNC_SLOTS`, DLL callback slots), and the shard is fixed (`collectorShard`, `collectorShardCount` in `internal/collector/supervisor.go`). Thousands of machines therefore need several collector processes later.
+- One process holds at most 660 machines (`CNC_SLOTS`, DLL callback slots), and the shard is fixed (`collectorShard`, `collectorShardCount` in `internal/collector/supervisor.go`). Thousands of machines therefore need several collector processes later.
 
 Rough load at 1000 machines × 40 variables × 1 reading/s: ~40,000 live-value upserts/s, mostly of unchanged values, and up to that many telemetry inserts. That is far too many single statements for one pool.
 
@@ -219,7 +219,7 @@ Only if wanted. It changes the API: swag annotation, `go generate ./docs/api`, t
 
 ## 5. Later, not in this task
 
-- **Thousands of machines need several collector processes:** one process holds at most 990 machines (DLL slots). Make the shard configurable (`CNC_SHARD` / `CNC_SHARDS` instead of the fixed `collectorShard` / `collectorShardCount`) and run one process per shard. All of them publish to the same queue, and one of them (or a separate writer-only process with `CNC_ENABLED=false`, `RABBITMQ_WRITER=true`) writes.
+- **Thousands of machines need several collector processes:** one process holds at most 660 machines (DLL slots). Make the shard configurable (`CNC_SHARD` / `CNC_SHARDS` instead of the fixed `collectorShard` / `collectorShardCount`) and run one process per shard. All of them publish to the same queue, and one of them (or a separate writer-only process with `CNC_ENABLED=false`, `RABBITMQ_WRITER=true`) writes.
 - **The live socket in several processes:** each process's hub knows only its own machines. A browser connected to process A would not see machines collected by process B. When there is more than one process:
   - publish live values to a fanout exchange `live`;
   - every API process feeds its hub from it;

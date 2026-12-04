@@ -17,11 +17,9 @@ type Config struct {
 	DB   DBConfig
 	// RabbitMQ holds the settings of the telemetry queue (ADR 0024).
 	RabbitMQ RabbitMQConfig
-	// CookieSecure sends the session cookie over HTTPS only. Set
-	// COOKIE_SECURE=true whenever the API is served over HTTPS.
+	// CookieSecure sends the session cookie over HTTPS only (COOKIE_SECURE).
 	CookieSecure bool
-	// APIDocs serves Swagger UI and the OpenAPI spec at /api-docs/ (API_DOCS=true). Keep it off
-	// in production.
+	// APIDocs serves Swagger UI and the OpenAPI spec at /api-docs/ (API_DOCS); off in production.
 	APIDocs bool
 	// UploadDir is the directory uploaded files are kept in (part drawings under
 	// UploadDir/part-drawings). It must survive restarts and deploys.
@@ -81,7 +79,8 @@ type LiveConfig struct {
 
 // CNCConfig holds the CNC_* settings of the data collection the API server runs in-process.
 type CNCConfig struct {
-	// Slots is the number of DLL callback pairs: the most machines the server can hold (max 990).
+	// Slots is the number of DLL callback sets (snapshot, error, bit watch): the most machines the
+	// server can hold (max 660, Go's 2,000-callback limit).
 	Slots int
 	// LibDir and DLLName locate the CNC DLL (LibDir is relative to the server binary or the
 	// working directory unless absolute).
@@ -114,18 +113,17 @@ type CNCConfig struct {
 	// CertDir is the directory where the client certificate the CNC DLL presents to Siemens OPC UA
 	// servers is generated. If empty, it is generated next to the server binary.
 	CertDir string
-	// PLC holds the PLC_* settings of the reader of PLC variables (ADR 0034).
+	// PLC holds the PLC_* settings of the reader of PLC variables (ADR 0035).
 	PLC PLCConfig
 }
 
-// PLCConfig holds the PLC_* settings of the PLC reader: it subscribes every active Fanuc and
-// Siemens machine's PLC variables (source plc) through the CNC DLL's ReadAnyBitData / SiemensReadAnyBit, which then sends their
-// values on every change (ADR 0034), so it needs the GOARCH=386 build with the DLL loaded;
-// CNC_MACHINE_IDS applies to it too.
+// PLCConfig holds the PLC_* settings of the PLC reader: it puts every active Fanuc and Siemens
+// machine's PLC variables (source plc) on the CNC DLL's bit watch of the machine's CNC connection
+// (CNCSetBitWatch), which sends their values every 50 ms (ADR 0035), so it needs the GOARCH=386
+// build with the DLL loaded; CNC_MACHINE_IDS applies to it too.
 type PLCConfig struct {
 	// Enabled starts the PLC reader with the server (PLC_ENABLED, default false); off, PLC variables
-	// are not read. Turn it on only with a DLL whose ReadAnyBitData / SiemensReadAnyBit subscribe as described in
-	// internal/cnc/variable_subscription.go: the current DLL's ReadAnyBitData reads once and calls no callback.
+	// are not read. The DLL needs CNCSetBitWatch / CNCClearBitWatch (internal/cnc/variable_subscription.go).
 	Enabled bool
 }
 
@@ -137,8 +135,8 @@ type DBConfig struct {
 	Password string
 	Name     string
 	SSLMode  string
-	// MaxConns is the most connections the pool opens (DB_MAX_CONNS, default 20); the API, the
-	// collectors' direct writes and the telemetry queue writer share them.
+	// MaxConns is the most connections the pool opens (DB_MAX_CONNS, default 20), shared by the API
+	// and the collectors' direct writes; the telemetry queue writers open a pool of their own.
 	MaxConns int
 }
 
@@ -152,9 +150,8 @@ const (
 
 // RabbitMQConfig holds the settings of the telemetry queue (ADR 0024): the collectors publish
 // their high-volume rows (machine_telementry, machine_variable_values) to RabbitMQ and writers
-// store them in batches. Off, the collectors write directly, as before. Everything but Exchange
-// and RoutingKey comes from the environment (RABBITMQ_*, a restart applies them; defaults sized by
-// the load tests in ADR 0024 / 0027, ADR 0028); tests set their own.
+// store them in batches; off, the collectors write directly. Everything but Exchange and
+// RoutingKey comes from RABBITMQ_* (defaults sized by the load tests, ADR 0027 / 0028).
 type RabbitMQConfig struct {
 	// Enabled publishes telemetry to RabbitMQ (RABBITMQ_ENABLED, default false = direct writes).
 	Enabled bool
@@ -348,9 +345,7 @@ func getEnvBool(key string, fallback bool) bool {
 	return fallback
 }
 
-// CNCLogSettings switch the CNC logs on and off (CNC_LOG_EVENTS, CNC_LOG_MODES, CNC_LOG_SNAPSHOT,
-// CNC_LOG_MODE_CHECKS, CNC_LOG_VARIABLES, CNC_LOG_OTHER, CNC_LOG_DOWNTIME); monitor/cnc_log.go
-// writes them.
+// CNCLogSettings switch the CNC logs on and off (CNC_LOG_*); monitor/cnc_log.go writes them.
 // Errors are written whatever these say.
 type CNCLogSettings struct {
 	// Events logs machine events: connect, disconnect, alarms.
@@ -360,8 +355,7 @@ type CNCLogSettings struct {
 	// ModeChecks logs, whenever the NC inputs change, the mode they decide (even when the mode
 	// stays the same).
 	ModeChecks bool
-	// Variables logs the changed variable values of each reading in one line; at 10 readings/s
-	// it writes many lines per machine.
+	// Variables logs the changed variable values of each reading in one line (many lines).
 	Variables bool
 	// Other logs everything else: collector start / stop, connections, variables loaded,
 	// reading rate every 10 s per machine.
@@ -374,7 +368,7 @@ type CNCLogSettings struct {
 	Downtime bool
 	// Cycles logs each cycle opened, closed and restored, with its seconds per mode and parts.
 	Cycles bool
-	// PLC logs the OPC UA PLC reader: connect, subscribe, nodes refused, lost connections.
+	// PLC logs the PLC reader: subscribe, nodes not read, controller not answering, retries.
 	PLC bool
 }
 

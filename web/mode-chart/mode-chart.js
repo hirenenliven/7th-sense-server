@@ -201,7 +201,7 @@
     return (cycleHistory && cycleHistory.cycles) || [];
   }
 
-  // cycleEnd is when a cycle ends on the chart: a running cycle runs up to now.
+  // cycleEnd is when a cycle ends on the chart: a running cycle runs up to the response's "to".
   function cycleEnd(cycle) {
     return new Date(cycle.endedAt || modeHistory.to);
   }

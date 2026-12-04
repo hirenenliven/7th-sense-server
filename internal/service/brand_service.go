@@ -69,8 +69,7 @@ func (brandService *BrandService) Delete(ctx context.Context, id int64) error {
 	return toBrandResponseError(brandService.brandRepository.Delete(ctx, id))
 }
 
-// toBrandResponseError maps repository errors to brand responses. Other errors
-// pass through and are sent as ServerError.
+// toBrandResponseError maps repository errors to brand responses; other errors become a 500.
 func toBrandResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

@@ -1,7 +1,7 @@
 # 0034. Subscribe PLC variables through the CNC DLL (ReadAnyBitData / SiemensReadAnyBit), not an OPC UA library in Go
 
 - **Date:** 2026-12-02
-- **Status:** Proposed (supersedes [0021](0021-opcua-plc-reader-gopcua.md), [0022](0022-plc-node-test-own-session.md), [0023](0023-plc-session-timeout-and-read-when-no-room.md))
+- **Status:** Superseded by [0035](0035-plc-variables-on-cnc-connection-bit-watch.md) (was Proposed; supersedes [0021](0021-opcua-plc-reader-gopcua.md), [0022](0022-plc-node-test-own-session.md), [0023](0023-plc-session-timeout-and-read-when-no-room.md))
 
 ## Context
 

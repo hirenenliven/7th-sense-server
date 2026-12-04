@@ -37,7 +37,7 @@ type DashboardRequest struct {
 	AllTime      bool
 }
 
-// Validate checks the machines and the dates (at most MachineCycleMaxDays days).
+// Validate checks the minutes, the machines and the dates (at most MachineCycleMaxDays days).
 func (dashboardRequest *DashboardRequest) Validate() error {
 	if dashboardRequest.Minutes < 0 || dashboardRequest.Minutes > ModeTimelineMaxMinutes {
 		return response.NewError(http.StatusBadRequest, fmt.Sprintf("Please select at most %d minutes", ModeTimelineMaxMinutes))
@@ -114,8 +114,8 @@ func NewTimelinePeriod(period model.MachineModePeriod) TimelinePeriod {
 }
 
 // OEERow is one day of GET /productivity/oee over the machines together, weighted by their
-// planned / run time and closed cycles (percent). Performance,
-// Quality and OEE are nil when no cycle closed that day.
+// planned / run time and closed cycles (percent). Performance, Quality and OEE are nil when no
+// cycle closed that day.
 type OEERow struct {
 	Date         string   `json:"date"`
 	Availability float64  `json:"availability"`
@@ -295,7 +295,8 @@ type HomeFleet struct {
 	Modes        []HomeModeCount `json:"modes"`
 }
 
-// Add counts an active machine in mode modeID now (nil = never collected).
+// Add counts an active machine as online or offline, and as awaiting data when modeID is nil
+// (never collected); Modes is filled by the caller.
 func (fleet *HomeFleet) Add(machine model.Machine, modeID *int) {
 	fleet.Total++
 	if machine.OnlineStatus {

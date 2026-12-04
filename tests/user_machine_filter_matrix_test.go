@@ -175,7 +175,7 @@ func TestMachineFilterMatrix(t *testing.T) {
 		})
 	}
 
-	// 3. Same filter, All machines NOT ticked, one machine picked (the screenshot): nothing is automatic
+	// 3. Same filter, All machines NOT ticked, one machine picked: nothing is automatic
 	for _, level := range filterLevelCases {
 		t.Run("machine added later/not ticked, one picked/"+level.name, func(t *testing.T) {
 			mustSave(t, []int64{existing[0]}, new(level.filter(tree)))

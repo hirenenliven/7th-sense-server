@@ -9,9 +9,8 @@ import (
 )
 
 // ProductionScheduleHandler handles HTTP requests for production schedules. The superadmin
-// sees and changes every
-// customer's schedules; everyone else reads their company's and managers change them
-// (service.ProductionScheduleService decides which).
+// sees and changes every customer's schedules; everyone else reads their company's and
+// managers change them (service.ProductionScheduleService decides which).
 type ProductionScheduleHandler struct {
 	service *service.ProductionScheduleService
 }

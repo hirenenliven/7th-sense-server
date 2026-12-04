@@ -69,7 +69,6 @@ func run() error {
 		variableSubscriber = cncDriver
 	}
 
-	// ctx is cancelled on Ctrl+C / SIGTERM.
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -210,9 +209,8 @@ func run() error {
 		IdleTimeout:  60 * time.Second,
 	}
 
-	// collectors manages CNC data collection from machines: loads the 32-bit CNC DLL, runs the collector
-	// in a background goroutine, handles restarts on failure, and gracefully stops on shutdown.
-	// Needed because collection runs inside this API server process (no separate service).
+	// collectors runs CNC and PLC data collection inside this process (no separate service), restarts
+	// the CNC collector when it cannot start and stops both on shutdown.
 	collectors := collector.NewSupervisor(appConfig.CNC, appConfig.RabbitMQ, appConfig.DB, dbPool, cycleService, liveHub)
 
 	// With RABBITMQ_ENABLED the collectors hand their high-volume rows to RabbitMQ and a writer
@@ -225,8 +223,8 @@ func run() error {
 	if err := collectors.StartCNCDataCollection(cncDriver); err != nil {
 		return err
 	}
-	// The PLC reader subscribes the PLC variables of every active Fanuc / Siemens machine through the DLL's
-	// ReadAnyBitData / SiemensReadAnyBit, which then sends their changes (PLC_ENABLED; ADR 0034).
+	// The PLC reader puts the PLC variables of every active Fanuc / Siemens machine on the bit watch of
+	// its CNC connection, which sends their values every 50 ms (PLC_ENABLED; ADR 0035).
 	collectors.StartPLCDataCollection(plcBoard, cncDriver)
 	// DATA_COLLECTION_STEP_19: Stop collection on shutdown: this defer runs after server.Shutdown
 	// and before dbPool.Close, so the collector can still mark the machines offline.

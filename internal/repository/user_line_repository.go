@@ -121,7 +121,7 @@ func (userLineRepository *UserLineRepository) Delete(ctx context.Context, userID
 	return nil
 }
 
-// HasMachines reports whether active machines stand on the line id.
+// HasMachines reports whether machines that are not deleted are saved at the line id.
 func (userLineRepository *UserLineRepository) HasMachines(ctx context.Context, id int64) (bool, error) {
 	query := `SELECT EXISTS (SELECT 1 FROM machines WHERE line_id = $1 AND is_deleted = false)`
 

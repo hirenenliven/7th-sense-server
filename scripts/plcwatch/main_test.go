@@ -143,8 +143,7 @@ func TestSiemensBitItem(t *testing.T) {
 // One node watched twice (aaLoad whole value and aaLoad bit 0) has the same NodePath; the Bit
 // field and the position still tell them apart.
 
-// dllResponse does what the DLL does on a callback: it returns a copy of the items passed with
-// Value and Status filled, in the same order.
+// dllResponse mimics an OnBits callback: a copy of the items with Value and Status filled, same order.
 func dllResponse(items []cncBitValue, values []int32, statuses []int16) []cncBitValue {
 	response := append([]cncBitValue(nil), items...)
 	for i := range response {
@@ -169,8 +168,7 @@ func requestItems(t *testing.T, engine int, addresses []string) []cncBitValue {
 
 func TestFanucResponse(t *testing.T) {
 	addresses := []string{"F0.7", "F102", "F102.0", "G12", "X4.0"}
-	// One callback: auto running, X axis moving (F102 = 1 = bit 0 on), feed override 255-140 = 115%,
-	// and X4.0 not readable (status 3: nothing stored for it).
+	// One callback: auto running, X moving (F102 = 1), feed override 115% (255-140), X4.0 unreadable (status 3).
 	response := dllResponse(requestItems(t, model.EngineFanuc, addresses),
 		[]int32{1, 1, 1, 140, 0}, []int16{0, 0, 0, 0, 3})
 	want := []string{"store 1 ", "store 1 ", "store 1 ", "feed override 115%", "not readable (status 3)"}

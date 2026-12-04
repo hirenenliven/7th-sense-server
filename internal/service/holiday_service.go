@@ -135,8 +135,7 @@ func holidayFromFields(fields dto.HolidayFields) model.Holiday {
 	return holiday
 }
 
-// toHolidayResponseError maps repository errors to holiday responses. Other errors pass
-// through and are sent as ServerError.
+// toHolidayResponseError maps repository errors to holiday responses; other errors become a 500.
 func toHolidayResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

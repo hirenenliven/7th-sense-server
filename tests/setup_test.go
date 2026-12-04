@@ -67,13 +67,10 @@ func prepareProfileTable(t *testing.T, table string) {
 		t.Skipf("user %d already has an active row in %s; not modifying real data", testUserID, table)
 	}
 
-	// Clean up soft-deleted rows only (not active rows)
 	hardDelete := func() {
 		if _, err := testDBPool.Exec(context.Background(), `DELETE FROM `+table+` WHERE user_id = $1 AND is_deleted = true`, testUserID); err != nil {
 			t.Errorf("clean up soft-deleted %s: %v", table, err)
 		}
 	}
 	hardDelete()
-	// Cleanup removed to allow inspection of test data in database
-	// t.Cleanup(hardDelete)
 }

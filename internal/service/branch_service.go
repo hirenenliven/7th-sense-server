@@ -73,9 +73,8 @@ func (branchService *BranchService) Update(ctx context.Context, userID, id int64
 	return branch, toBranchResponseError(err)
 }
 
-// Delete soft-deletes the branch. A branch that still has locations is kept:
-// its locations must be deleted first.
-// Machines saved at it, or a user's machine filter that names it, keep it too.
+// Delete soft-deletes the branch. A branch that still has locations, machines saved at it or a
+// user's machine filter that names it is kept.
 func (branchService *BranchService) Delete(ctx context.Context, id int64) error {
 	hasLocations, err := branchService.branchRepository.HasLocations(ctx, id)
 	if err != nil {
@@ -123,8 +122,7 @@ func (branchService *BranchService) checkCity(ctx context.Context, userID int64,
 	return err
 }
 
-// toBranchResponseError maps repository errors to branch responses. Other errors
-// pass through and are sent as ServerError.
+// toBranchResponseError maps repository errors to branch responses; other errors become a 500.
 func toBranchResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

@@ -1,6 +1,6 @@
 // Package plc keeps what each machine's PLC reader (internal/monitor/plc_worker.go) is doing, for
 // the diagnostics and the PLC node IDs page. The reading itself goes through the CNC DLL's
-// ReadAnyBitData / SiemensReadAnyBit (internal/cnc, ADR 0034); no database or protocol code here.
+// bit watch (CNCSetBitWatch, internal/cnc, ADR 0035); no database or protocol code here.
 package plc
 
 import (

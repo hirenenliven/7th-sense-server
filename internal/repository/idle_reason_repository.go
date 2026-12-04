@@ -30,7 +30,7 @@ type IdleReasonRepository struct {
 	database db.Querier
 }
 
-// NewIdleReasonRepository creates a IdleReasonRepository that runs its queries on
+// NewIdleReasonRepository creates an IdleReasonRepository that runs its queries on
 // database (a connection pool or a transaction).
 func NewIdleReasonRepository(database db.Querier) *IdleReasonRepository {
 	return &IdleReasonRepository{database: database}

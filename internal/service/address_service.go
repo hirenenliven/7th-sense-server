@@ -38,8 +38,7 @@ func (addressService *AddressService) Delete(ctx context.Context, id int64) erro
 	return toAddressResponseError(addressService.addressRepository.Delete(ctx, id))
 }
 
-// toAddressResponseError maps repository errors to address responses. Other errors
-// pass through and are sent as ServerError.
+// toAddressResponseError maps repository errors to address responses; other errors become a 500.
 func toAddressResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

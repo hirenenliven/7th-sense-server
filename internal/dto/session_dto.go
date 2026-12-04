@@ -15,7 +15,7 @@ const (
 )
 
 // SessionClient is what the server knows about the browser that logs in: its user agent and IP
-// address (handler.clientIP, X-Forwarded-For only behind TRUSTED_PROXIES).
+// address (middleware.ClientIP, X-Forwarded-For only behind TRUSTED_PROXIES).
 type SessionClient struct {
 	UserAgent string
 	IPAddress string

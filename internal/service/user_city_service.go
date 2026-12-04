@@ -99,8 +99,7 @@ func (userCityService *UserCityService) checkState(ctx context.Context, userID, 
 	return err
 }
 
-// toUserCityResponseError maps repository errors to city responses. Other errors
-// pass through and are sent as ServerError.
+// toUserCityResponseError maps repository errors to city responses; other errors become a 500.
 func toUserCityResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

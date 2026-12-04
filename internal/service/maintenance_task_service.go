@@ -59,8 +59,7 @@ func (taskService *MaintenanceTaskService) Delete(ctx context.Context, id int64)
 	return toMaintenanceTaskResponseError(taskService.taskRepository.Delete(ctx, id))
 }
 
-// toMaintenanceTaskResponseError maps repository errors to maintenance task responses. Other
-// errors pass through and are sent as ServerError.
+// toMaintenanceTaskResponseError maps repository errors to maintenance task responses; other errors become a 500.
 func toMaintenanceTaskResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

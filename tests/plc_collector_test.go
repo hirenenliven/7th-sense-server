@@ -29,7 +29,7 @@ const plcTestVariableID = 39
 // plcTestNodeID is the node id the fake DLL knows.
 const plcTestNodeID = "ns=2;s=HydPressure"
 
-// fakeVariableSubscriber stands in for the CNC DLL's ReadAnyBitData / SiemensReadAnyBit: a subscribe gets the current
+// fakeVariableSubscriber stands in for the CNC DLL's bit watch: a subscribe gets the current
 // value of every node it knows at once (BadNodeIdUnknown for the others), then each setValue of a
 // subscribed node, like the DLL pushes changes. subscribes counts the subscribe calls.
 type fakeVariableSubscriber struct {
@@ -130,6 +130,7 @@ func TestPLCCollector(t *testing.T) {
 	board := plc.NewStatusBoard()
 	cncConfig := config.CNCConfig{
 		StopTimeout: 5 * time.Second,
+		LiveRefresh: time.Second,
 		Machines:    config.MachineSelection{IDs: map[int64]bool{machineID: true}},
 		Logs:        config.CNCLogSettings{PLC: true},
 		PLC:         config.PLCConfig{Enabled: true},
@@ -186,6 +187,23 @@ func TestPLCCollector(t *testing.T) {
 		}
 		if count := subscriber.subscribeCount(); count != 1 {
 			t.Errorf("subscribed %d times, want 1: the change must come by push, not by asking again", count)
+		}
+	})
+
+	t.Run("an unchanged value is refreshed like a snapshot value", func(t *testing.T) {
+		updatedAt := func() time.Time {
+			var at time.Time
+			_ = testDBPool.QueryRow(context.Background(), `SELECT updated_at FROM machine_variable_values WHERE machine_id = $1 AND variable_id = $2`,
+				machineID, plcTestVariableID).Scan(&at)
+			return at
+		}
+		before := updatedAt()
+		waitFor(t, "machine_variable_values.updated_at refreshed", func() bool { return updatedAt().After(before) })
+		if value := storedValue(); value == nil || *value != 43.25 {
+			t.Errorf("value %v, want 43.25 kept", value)
+		}
+		if count := telemetryCount(); count != 2 {
+			t.Errorf("machine_telementry rows %d, want 2: a refresh adds no time-series row", count)
 		}
 	})
 

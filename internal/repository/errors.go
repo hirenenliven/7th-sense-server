@@ -9,7 +9,7 @@ var (
 	ErrDuplicateEmail = errors.New("duplicate email")
 	// ErrDuplicateUsername is returned when the username is already used by another user.
 	ErrDuplicateUsername = errors.New("duplicate username")
-	// ErrDuplicateCode is returned when the code is already used by another branch.
+	// ErrDuplicateCode is returned when the code is already used by another record of the same table.
 	ErrDuplicateCode = errors.New("duplicate code")
 	// ErrDuplicateName is returned when the name is already used by another record of the same table.
 	ErrDuplicateName = errors.New("duplicate name")

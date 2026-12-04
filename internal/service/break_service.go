@@ -166,8 +166,7 @@ func breakFromFields(fields dto.BreakFields) model.Break {
 	}
 }
 
-// toBreakResponseError maps repository errors to break responses. Other errors pass
-// through and are sent as ServerError.
+// toBreakResponseError maps repository errors to break responses; other errors become a 500.
 func toBreakResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

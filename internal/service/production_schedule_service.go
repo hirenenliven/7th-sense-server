@@ -114,7 +114,7 @@ func (scheduleService *ProductionScheduleService) Create(ctx context.Context, ac
 
 // Update replaces the schedule and its items. Items with an id are updated (they must
 // be the schedule's), items without one are added and saved items missing from the
-// request are deleted. A blank status keeps the saved one. A customer or admin (actor)
+// request are soft-deleted. A blank status keeps the saved one. A customer or admin (actor)
 // changes only their company's schedules and cannot move one to another company.
 func (scheduleService *ProductionScheduleService) Update(ctx context.Context, actor model.AuthUser, id int64, scheduleRequest dto.UpdateProductionScheduleRequest) (model.ProductionSchedule, error) {
 	if err := ownCompanyCustomer(actor, &scheduleRequest.UserID); err != nil {
@@ -264,7 +264,6 @@ func (scheduleService *ProductionScheduleService) checkReferences(ctx context.Co
 	return checkJobsOverlap(spans)
 }
 
-// minutesPerDay is the minutes of a day.
 const minutesPerDay = 24 * 60
 
 // jobSpan is when job position runs on the machine, in minutes since 1970-01-01.
@@ -367,8 +366,7 @@ func scheduleFromFields(fields dto.ProductionScheduleFields) (model.ProductionSc
 	return schedule, items
 }
 
-// toProductionScheduleResponseError maps repository errors to schedule responses. Other
-// errors pass through and are sent as ServerError.
+// toProductionScheduleResponseError maps repository errors to schedule responses; other errors become a 500.
 func toProductionScheduleResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

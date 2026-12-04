@@ -208,7 +208,6 @@ func (authService *AuthService) sessionsInTheWay(own []model.Session) []model.Se
 	return own[maxSessions-1:]
 }
 
-// sessionIDs returns the ids of sessions.
 func sessionIDs(sessions []model.Session) []int64 {
 	ids := make([]int64, 0, len(sessions))
 	for _, session := range sessions {

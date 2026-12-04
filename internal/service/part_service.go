@@ -357,8 +357,7 @@ func partFromFields(fields dto.PartFields) (model.Part, []model.PartProcess) {
 	return part, processes
 }
 
-// toPartResponseError maps repository errors to part responses. Other errors pass
-// through and are sent as ServerError.
+// toPartResponseError maps repository errors to part responses; other errors become a 500.
 func toPartResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

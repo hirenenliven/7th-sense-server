@@ -85,8 +85,7 @@ func (userStateService *UserStateService) checkCountry(ctx context.Context, user
 	return err
 }
 
-// toUserStateResponseError maps repository errors to state responses. Other errors
-// pass through and are sent as ServerError.
+// toUserStateResponseError maps repository errors to state responses; other errors become a 500.
 func toUserStateResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

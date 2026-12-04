@@ -170,12 +170,10 @@ func (userService *UserService) Create(ctx context.Context, actor model.AuthUser
 	return created, err
 }
 
-// Update replaces the user and its customer details. Customer details the user
-// does not have yet are created. User profile fields that are not part of the
-// customer form (designation, birth date, ...) keep their values; an empty
-// theme keeps the current theme and an empty password the current password.
-// The machine access is replaced with the request's. actor must be allowed to
-// manage the user and give the new role.
+// Update replaces the user, its customer details (created when missing), machine access and
+// machine filter, and notifies the user's live sockets. User profile fields that are not part of
+// the customer form (designation, birth date, ...) keep their values; an empty theme or password
+// keeps the current one. actor must be allowed to manage the user and give the new role.
 func (userService *UserService) Update(ctx context.Context, actor model.AuthUser, id int64, userRequest dto.UpdateUserRequest) (dto.UserResponse, error) {
 	if err := userService.checkCanManage(ctx, actor, id); err != nil {
 		return dto.UserResponse{}, err
@@ -282,8 +280,8 @@ func (userService *UserService) Update(ctx context.Context, actor model.AuthUser
 	return updated, err
 }
 
-// Delete soft-deletes the user with its profiles and addresses, and removes its
-// machine access. actor must be allowed to manage the user.
+// Delete soft-deletes the user with its profiles and addresses, removes its machine access and
+// machine filter and notifies its live sockets. actor must be allowed to manage the user.
 func (userService *UserService) Delete(ctx context.Context, actor model.AuthUser, id int64) error {
 	if err := userService.checkCanManage(ctx, actor, id); err != nil {
 		return err
@@ -347,7 +345,6 @@ const (
 	defaultLanguage = "en"
 )
 
-// themeOrDefault returns theme, or defaultTheme when it is empty.
 func themeOrDefault(theme string) string {
 	if theme == "" {
 		return defaultTheme
@@ -605,8 +602,7 @@ func primaryAddress(addresses []model.Address) *model.Address {
 	return nil
 }
 
-// toUserResponseError maps repository errors to user responses. Other errors
-// pass through and are sent as ServerError.
+// toUserResponseError maps repository errors to user responses; other errors become a 500.
 func toUserResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

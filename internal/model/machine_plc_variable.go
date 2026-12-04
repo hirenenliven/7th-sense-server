@@ -1,7 +1,7 @@
 package model
 
-// VariableSourcePLC is the cnc_variable_addresses / machine_variables source of a PLC address,
-// an OPC UA node id such as "ns=2;s=/Random/Plc/DB3300.DBX3.0".
+// VariableSourcePLC is the cnc_variable_addresses / machine_variables source of a PLC address:
+// a Siemens node id ("/PLC/I4.0", "ns=2;s=…") or a Fanuc PMC address ("F0.7", "G12").
 const VariableSourcePLC = "plc"
 
 // MachinePlcVariable is one PLC variable (a cnc_variables row with a plc address for any engine)

@@ -127,8 +127,7 @@ func idleReasonFromFields(fields dto.IdleReasonFields) model.IdleReason {
 	}
 }
 
-// toIdleReasonResponseError maps repository errors to idle reason responses. Other
-// errors pass through and are sent as ServerError.
+// toIdleReasonResponseError maps repository errors to idle reason responses; other errors become a 500.
 func toIdleReasonResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

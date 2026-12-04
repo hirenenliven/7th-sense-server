@@ -547,8 +547,8 @@ func (machineWorker *worker) openCycle(current cycleReading, openedByLoop bool) 
 
 // closeCycle ends the open cycle for step.closeReason. One closed for what happened during
 // Offline ends when the machine went offline; one a previous run left ends as collector_stop.
-// A reset whose only alarm is a fresh IsEmergency ends as without it, until confirmEmergencyStop
-// sees it stay on.
+// A reset whose only alarm is a fresh IsEmergency ends as if it had no alarm, until
+// confirmEmergencyStop sees it stay on.
 func (machineWorker *worker) closeCycle(current cycleReading, step cycleStep) {
 	tracker := &machineWorker.cycles
 	reason := step.closeReason
@@ -577,9 +577,9 @@ func (machineWorker *worker) finishCycle(now time.Time, reason string, partCount
 }
 
 // checkCycle runs on the worker's tick: an E-stop still on after a reset is confirmed, the next
-// cycle opens once it waited cycleStartGrace (a
-// dwell sends no reading), a cycle open past CNC_CYCLE_MAX_HOURS is closed as timeout, a running
-// one has its seconds written every cycleCheckpointInterval.
+// cycle opens once it waited cycleStartGrace (a dwell sends no reading), a cycle open past
+// CNC_CYCLE_MAX_HOURS is closed as timeout, a running one has its seconds written every
+// cycleCheckpointInterval.
 func (machineWorker *worker) checkCycle(now time.Time) {
 	tracker := &machineWorker.cycles
 	// An E-stop held down sends no reading while nothing changes.

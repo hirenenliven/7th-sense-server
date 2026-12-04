@@ -37,6 +37,7 @@ Server (backend) decisions, one file each (Michael Nygard template). Never edit 
 | 0031 | [Deployment in Windows containers on Docker Desktop](0031-windows-container-deployment.md) | Superseded by 0032 | 2026-12-01 |
 | 0032 | [Database, queue and web front in Linux containers, server native on Windows](0032-linux-containers-with-native-server.md) | Proposed | 2026-12-01 |
 | 0033 | [Report endpoints computed in Go with the dashboard rules](0033-report-endpoints.md) | Proposed | 2026-12-02 |
-| 0034 | [Subscribe PLC variables through the CNC DLL (ReadAnyBitData / SiemensReadAnyBit), not an OPC UA library in Go](0034-plc-variables-through-dll-readanybitdata.md) | Proposed | 2026-12-02 |
+| 0034 | [Subscribe PLC variables through the CNC DLL (ReadAnyBitData / SiemensReadAnyBit), not an OPC UA library in Go](0034-plc-variables-through-dll-readanybitdata.md) | Superseded by 0035 | 2026-12-02 |
+| 0035 | [Read PLC variables through the DLL's bit watch on the machine's CNC connection (CNCSetBitWatch)](0035-plc-variables-on-cnc-connection-bit-watch.md) | Proposed | 2026-12-04 |
 
 New ADR: copy the newest file, take the next number, status "Proposed" until agreed, then "Accepted"; add a row here.

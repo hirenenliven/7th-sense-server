@@ -86,8 +86,8 @@ func (telemetryService *MachineTelemetryService) GetLiveValues(ctx context.Conte
 }
 
 // InitializeShardForCollection prepares shard for data collection: closes mode periods from
-// previous runs (using last_seen_at so downtime counts as offline), marks all machines as
-// offline, and resets counters.
+// previous runs (at last_seen_at, so the collector's downtime counts as offline), marks all
+// machines offline and restarts the live status counters.
 func (telemetryService *MachineTelemetryService) InitializeShardForCollection(ctx context.Context, shard, shards int, at time.Time) error {
 	return telemetryService.markShardMachinesOffline(ctx, shard, shards, at, true)
 }
@@ -158,10 +158,9 @@ func (telemetryService *MachineTelemetryService) AddEvent(ctx context.Context, e
 	return telemetryService.telemetryRepository.InsertEvents(ctx, []model.MachineEvent{event})
 }
 
-// ListenForConfigurationChanges establishes database LISTEN for machine and configuration changes.
-// Calls notify for every machines_changed / cnc_config_changed notification until ctx ends
-// or the connection fails (then it returns the error; the caller reconnects and reloads).
-// ready is called once listening has started.
+// ListenForConfigurationChanges LISTENs for machines_changed / cnc_config_changed, calling ready
+// once listening and notify for each notification, until ctx ends or the connection fails (then it
+// returns the error; the caller reconnects and reloads).
 func (telemetryService *MachineTelemetryService) ListenForConfigurationChanges(ctx context.Context, ready func(), notify func(channel, payload string)) error {
 	return db.ListenForDatabaseNotifications(ctx, telemetryService.dbPool,
 		[]string{MachinesChangedChannel, CNCConfigChangedChannel}, ready, notify)

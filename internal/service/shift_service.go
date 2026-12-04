@@ -19,10 +19,10 @@ import (
 
 // ShiftService holds the business rules for shifts. A shift belongs to a customer
 // (user_id) and takes some of the customer's breaks (Masters › Breaks: breaks.shift_id),
-// assigned with the shift in one transaction; they must lie inside the shift, not
-// overlap and not be taken by another shift. Everyone
-// reads their company's shifts (the superadmin every customer's); managers change their
-// company's (see companyOwner). The minutes of a shift and of its breaks are worked out here.
+// assigned with the shift in one transaction; they must lie inside the shift, not overlap and
+// not be taken by another shift. Everyone reads their company's shifts (the superadmin every
+// customer's); managers change their company's (see companyOwner). The minutes of a shift and
+// of its breaks are worked out here.
 type ShiftService struct {
 	dbPool          *pgxpool.Pool
 	shiftRepository *repository.ShiftRepository
@@ -94,10 +94,9 @@ func (shiftService *ShiftService) Create(ctx context.Context, actor model.AuthUs
 	return created, err
 }
 
-// Update replaces the shift and its breaks: breaks left out are released (no shift).
-// A blank status keeps the saved one. A
-// customer or admin (actor) changes only their company's shifts ("Shift not found" for
-// others) and cannot move one to another company.
+// Update replaces the shift and its breaks: breaks left out are released (no shift). A blank
+// status keeps the saved one. A customer or admin (actor) changes only their company's shifts
+// ("Shift not found" for others) and cannot move one to another company.
 func (shiftService *ShiftService) Update(ctx context.Context, actor model.AuthUser, id int64, shiftRequest dto.UpdateShiftRequest) (model.Shift, error) {
 	if err := ownCompanyCustomer(actor, &shiftRequest.UserID); err != nil {
 		return model.Shift{}, err
@@ -277,8 +276,7 @@ func shiftFromFields(fields dto.ShiftFields) model.Shift {
 	}
 }
 
-// toShiftResponseError maps repository errors to shift responses. Other errors pass
-// through and are sent as ServerError.
+// toShiftResponseError maps repository errors to shift responses; other errors become a 500.
 func toShiftResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

@@ -25,9 +25,10 @@ const (
 )
 
 // PlcCollector reads the PLC variables of every active Fanuc and Siemens machine through the CNC DLL's
-// ReadAnyBitData / SiemensReadAnyBit (ADR 0034): one plcWorker per machine subscribes the machine's PLC node ids and
-// stores the changes the DLL sends, like the CNC collector stores the DLL's snapshot variables. It runs beside
-// the CNC collector (so only in a GOARCH=386 build with the DLL loaded) and follows machine and
+// bit watch (ADR 0035): one plcWorker per machine subscribes the machine's PLC node ids and stores
+// what the DLL sends, like the CNC collector stores the DLL's snapshot variables. The values come on
+// the CNC collector's connection of the machine; the PLC collector runs beside the CNC collector
+// (so only in a GOARCH=386 build with the DLL loaded) and follows machine and
 // variable edits through the same database notifications.
 type PlcCollector struct {
 	config     config.CNCConfig
@@ -73,8 +74,7 @@ func (collector *PlcCollector) RunCollection(ctx context.Context) {
 	collector.log(slog.LevelInfo, "plc collector stopped")
 }
 
-// runDatabaseSynchronizationLoop keeps the workers in step with the database, as the CNC
-// collector does: LISTEN, a full reload each time listening starts, reconnect with backoff.
+// runDatabaseSynchronizationLoop LISTENs like the CNC collector: a full reload each time listening starts, reconnect with backoff.
 func (collector *PlcCollector) runDatabaseSynchronizationLoop(ctx context.Context) {
 	retry := backoff{max: time.Minute}
 	for ctx.Err() == nil {
@@ -93,14 +93,12 @@ func (collector *PlcCollector) runDatabaseSynchronizationLoop(ctx context.Contex
 	}
 }
 
-// isRead reports whether the PLC collector reads machine: in CNC_MACHINE_IDS and a Fanuc or
-// Siemens controller.
+// isRead reports whether machine is in CNC_MACHINE_IDS and has a Fanuc or Siemens controller.
 func (collector *PlcCollector) isRead(machine model.MonitoredMachine) bool {
 	return collector.config.Machines.Includes(machine.ID) && model.ReadsPLCVariables(machine.CNCEngine)
 }
 
-// syncWorkersWithActiveMachines starts or updates a worker per active machine whose PLC variables
-// are read and stops the others.
+// syncWorkersWithActiveMachines starts or updates a worker per machine read and stops the others.
 func (collector *PlcCollector) syncWorkersWithActiveMachines(ctx context.Context) {
 	machines, err := collector.service.GetActiveMachines(ctx, plcShard, plcShardCount)
 	if err != nil {
@@ -131,8 +129,7 @@ func (collector *PlcCollector) syncWorkersWithActiveMachines(ctx context.Context
 	collector.log(slog.LevelInfo, "plc collector: machines loaded", "machines", len(machineIDs), "machineIds", machineIDs)
 }
 
-// handleChangeNotification follows machines_changed (start, update or stop that machine's worker)
-// and cnc_config_changed (reload the variables of one worker, "machine:<id>", or of every worker).
+// handleChangeNotification follows machines_changed (one worker) and cnc_config_changed ("machine:<id>" or every worker).
 func (collector *PlcCollector) handleChangeNotification(ctx context.Context, channel, payload string) {
 	switch channel {
 	case service.MachinesChangedChannel:
@@ -170,8 +167,7 @@ func (collector *PlcCollector) handleChangeNotification(ctx context.Context, cha
 	}
 }
 
-// startOrUpdateWorker starts a worker for machine; a running one restarts when the way to reach
-// the controller changed, else takes the new details (name, controller version) and subscribes again.
+// startOrUpdateWorker starts a worker; a running one restarts when the connection details changed, else reloads with the new details.
 func (collector *PlcCollector) startOrUpdateWorker(machine model.MonitoredMachine) {
 	collector.mu.Lock()
 	existing := collector.workers[machine.ID]
@@ -209,8 +205,7 @@ func samePLCConnection(a, b model.MonitoredMachine) bool {
 		a.SecurityMode == b.SecurityMode
 }
 
-// stopWorker cancels the machine's worker without waiting (it closes its subscription on its own
-// goroutine). forget drops its diagnostics status: the machine is no longer read (not a restart).
+// stopWorker cancels the worker without waiting; forget also drops its status because the machine is no longer read.
 func (collector *PlcCollector) stopWorker(machineID int64, forget bool) {
 	collector.mu.Lock()
 	plcWorker := collector.workers[machineID]

@@ -122,7 +122,7 @@ memory is lost.
 | When the cycle closes | Final seconds |
 
 **Why not on every reading:** a reading comes several times per second per machine; with up to
-990 machines that would load the database for nothing. Mode changes are a few per cycle, so
+660 machines that would load the database for nothing. Mode changes are a few per cycle, so
 writing at each one is cheap. Every mode change is also written to `machine_mode_log` at once, so
 no time is lost if the server stops: the open cycle is rebuilt from it when the worker starts.
 

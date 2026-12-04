@@ -163,8 +163,7 @@ func newLicenceKey() (string, error) {
 	return licenceKey.String(), nil
 }
 
-// toLicenceKeyResponseError maps repository errors to licence key responses. Other errors
-// pass through and are sent as ServerError.
+// toLicenceKeyResponseError maps repository errors to licence key responses; other errors become a 500.
 func toLicenceKeyResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

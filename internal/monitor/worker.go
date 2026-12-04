@@ -214,7 +214,7 @@ func (machineWorker *worker) connectWithinLimit(ctx context.Context) (*cnc.Conne
 // loadVariableConfig reads the machine's variable configuration and binds each variable to its
 // snapshot field. It first takes machine details queued by queueMachineUpdate, because the
 // variables depend on the controller version. Variables whose address is a PLC node id are read
-// by the OPC UA PLC worker (plc_worker.go) and skipped here.
+// by the PLC worker (plc_worker.go) and skipped here.
 func (machineWorker *worker) loadVariableConfig(ctx context.Context) error {
 	machineWorker.applyPendingMachineUpdate()
 
@@ -249,7 +249,7 @@ func (machineWorker *worker) loadVariableConfig(ctx context.Context) error {
 	}
 	machineWorker.variables = variables
 	machineWorker.collector.hub.SetMachineCodes(machineWorker.machine.ID, live.ReaderCNC, codes)
-	// Clear live values cache on reload - will be reloaded on next reading
+	// The live value cache is loaded again on the next reading.
 	machineWorker.liveValues = nil
 	machineWorker.liveRefreshedAt = time.Time{}
 	machineWorker.log(logTypeOther, slog.LevelInfo, "cnc: variables loaded", "variables", len(variables), "map", variableMap,
@@ -345,12 +345,11 @@ func (machineWorker *worker) checkConnectionLost(now time.Time) (stopReason, boo
 }
 
 // processReading stores one reading: the numeric values are upserted into
-// machine_variable_values (the changed ones on every reading, all of them every
-// LiveRefresh, 30 s), only the values that changed are inserted
-// into machine_telementry, and when something changed the alarm events are worked out. Text
-// variables are not stored.
-// The cycle (machine_cycle.go) and the mode (machine_mode.go) are followed on every connected
-// reading. It returns whether the controller was connected.
+// machine_variable_values (the changed ones on every reading, all of them every LiveRefresh),
+// only the changed ones are inserted into machine_telementry, and when something changed the
+// alarm events are worked out. Text variables are not stored. The cycle (machine_cycle.go) and
+// the mode (machine_mode.go) are followed on every connected reading. It returns whether the
+// controller was connected.
 func (machineWorker *worker) processReading(reading cnc.Reading) bool {
 	// DATA_COLLECTION_STEP_15: Store the reading (change detection against the cached live values).
 	now := reading.ReceivedAt
@@ -384,7 +383,6 @@ func (machineWorker *worker) processReading(reading cnc.Reading) bool {
 	// The screens get the reading before any database write, so they never wait for one.
 	machineWorker.publishValues(reading)
 
-	// Load live values if not already cached
 	if machineWorker.liveValues == nil {
 		variableIDs := make([]int, len(machineWorker.variables))
 		for i, variable := range machineWorker.variables {
@@ -395,7 +393,7 @@ func (machineWorker *worker) processReading(reading cnc.Reading) bool {
 		liveValues, err := machineWorker.collector.service.GetLiveValues(ctx, machineWorker.machine.ID, variableIDs)
 		if err != nil {
 			machineWorker.log(logTypeOther, slog.LevelError, "cnc: load live values", "error", err)
-			// Continue without live values - we'll still upsert them
+			// Without the cache every value counts as changed and is still stored.
 		} else {
 			machineWorker.liveValues = liveValues
 		}
@@ -411,9 +409,8 @@ func (machineWorker *worker) processReading(reading cnc.Reading) bool {
 		value := reading.Values[variable.field]
 		currentLive := machineWorker.liveValues[variable.config.ID]
 
-		// Only process numeric variables
+		// Text variables are not stored.
 		if variable.config.IsText() {
-			// Text variables are not stored - skip
 			switch {
 			case variable.config.ID == variableProgName:
 				machineWorker.program = value.Text
@@ -423,7 +420,6 @@ func (machineWorker *worker) processReading(reading cnc.Reading) bool {
 			continue
 		}
 
-		// Check if value changed
 		valueChanged := false
 		if currentLive.Value == nil || *currentLive.Value != value.Number {
 			valueChanged = true
@@ -435,7 +431,6 @@ func (machineWorker *worker) processReading(reading cnc.Reading) bool {
 			liveValueRows = append(liveValueRows, machineWorker.liveValueRow(variable.config, value, now))
 		}
 
-		// Insert into time-series if value changed
 		if valueChanged {
 			telemetryRows = append(telemetryRows, machineWorker.telemetryRow(variable.config, value, now))
 			changeLog.add(variable.config, currentLive.Value, value.Number)
@@ -551,8 +546,8 @@ func (machineWorker *worker) isLiveRefreshDue(now time.Time) bool {
 }
 
 // storeReading hands the rows of one reading to the telemetry queue (RABBITMQ_ENABLED); when the
-// queue is off or cannot take them (buffer full, broker down) they are written directly, as
-// before. The live value cache moves on once the rows are accepted, queued or written.
+// queue is off or cannot take them (buffer full, broker down) they are written directly. The
+// live value cache moves on once the rows are accepted, queued or written.
 func (machineWorker *worker) storeReading(liveRows []model.LiveValue, telemetryRows []model.TelemetryValue, readAt time.Time, refreshAll bool) {
 	if len(liveRows) == 0 && len(telemetryRows) == 0 {
 		return

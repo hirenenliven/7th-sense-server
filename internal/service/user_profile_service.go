@@ -49,8 +49,7 @@ func (userProfileService *UserProfileService) SaveLanguage(ctx context.Context, 
 	return userProfileService.userProfileRepository.SaveLanguage(ctx, userID, language, defaultTheme)
 }
 
-// toUserProfileResponseError maps repository errors to profile responses. Other errors
-// pass through and are sent as ServerError.
+// toUserProfileResponseError maps repository errors to profile responses; other errors become a 500.
 func toUserProfileResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

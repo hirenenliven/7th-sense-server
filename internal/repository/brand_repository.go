@@ -129,7 +129,7 @@ func (brandRepository *BrandRepository) HasControllers(ctx context.Context, id i
 	return brandRepository.exists(ctx, "check brand controllers", query, id)
 }
 
-// HasMachines reports whether active machines use the brand id.
+// HasMachines reports whether machines that are not deleted use the brand id.
 func (brandRepository *BrandRepository) HasMachines(ctx context.Context, id int64) (bool, error) {
 	query := `SELECT EXISTS (
 			SELECT 1 FROM machines WHERE brand_id = $1 AND is_deleted = false

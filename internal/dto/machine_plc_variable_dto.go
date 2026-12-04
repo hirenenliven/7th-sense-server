@@ -17,12 +17,12 @@ const PlcNodeIDMaxLength = 255
 // or opaque identifier, e.g. "ns=2;s=/Random/Plc/DB3300.DBX3.0".
 var plcNodeIDPattern = regexp.MustCompile(`^(ns=\d+;)?[sigb]=\S.*$`)
 
-// plcNodePathPattern is a Siemens node path as SiemensReadAnyBit takes it, e.g. "/PLC/I4.0".
+// plcNodePathPattern is a Siemens node path as the DLL's bit watch takes it, e.g. "/Plc/I4.0".
 var plcNodePathPattern = regexp.MustCompile(`^/\S+$`)
 
 // UpdatePlcNodeIDRequest is the body for PUT /machines/{id}/plc-variables/{variableId}: the node
-// id the machine reads the variable from (a Siemens node id, or a Fanuc PMC bit address such as
-// F0.7). The variable's default node id clears the override.
+// id the machine reads the variable from (a Siemens node id, or a Fanuc PMC address: a bit such as
+// F0.7 or a whole byte such as G12). The variable's default node id clears the override.
 type UpdatePlcNodeIDRequest struct {
 	NodeID string `json:"nodeId"`
 }
@@ -34,7 +34,8 @@ func (request *UpdatePlcNodeIDRequest) Validate() error {
 }
 
 // checkPlcNodeID checks a trimmed node id's length and form: a Siemens node id (ns=…;s=… or
-// /PLC/…) or a Fanuc PMC bit address (F0.7). Which one fits the machine is the DLL's answer.
+// /PLC/…) or a Fanuc PMC address of an area the DLL reads (F0.7, G12). Which one fits the machine
+// is the DLL's answer.
 func checkPlcNodeID(nodeID string) error {
 	if nodeID == "" {
 		return response.EnterPlcNodeID
@@ -42,7 +43,7 @@ func checkPlcNodeID(nodeID string) error {
 	if len(nodeID) > PlcNodeIDMaxLength {
 		return response.PlcNodeIDTooLong
 	}
-	if _, isPMCAddress := cnc.ParsePMCBitAddress(nodeID); !isPMCAddress &&
+	if _, isPMCAddress := cnc.ParsePMCAddress(nodeID); !isPMCAddress &&
 		!plcNodeIDPattern.MatchString(nodeID) && !plcNodePathPattern.MatchString(nodeID) {
 		return response.InvalidPlcNodeID
 	}
@@ -98,8 +99,8 @@ type PlcNodeTestResponse struct {
 	Results        []PlcNodeTestResult `json:"results"`
 }
 
-// PlcNodeTestResult is one node id read once: ok with its value (a number, booleans 1 / 0, or
-// text) and the controller's data type, else status = why not (e.g. BadNodeIdUnknown).
+// PlcNodeTestResult is one node id read once: ok with its value, else status = why not (the
+// controller's status, or no value in time). ValueType and SourceTime stay empty: the bit watch gives neither.
 type PlcNodeTestResult struct {
 	NodeID     string     `json:"nodeId"`
 	OK         bool       `json:"ok"`
@@ -109,7 +110,7 @@ type PlcNodeTestResult struct {
 	SourceTime *time.Time `json:"sourceTime"`
 }
 
-// PlcReaderResponse is what the machine's PLC reader does (ADR 0034): enabled =
+// PlcReaderResponse is what the machine's PLC reader does (ADR 0035): enabled =
 // PLC_ENABLED, supported = a Fanuc or Siemens controller, state = its worker's (connecting, connected,
 // failed, no_variables; "" when no worker reports the machine) and its last error.
 type PlcReaderResponse struct {

@@ -9,7 +9,6 @@ import (
 )
 
 func TestValidateCatalogFields(t *testing.T) {
-	// Test catalog field validation through Category DTO
 	tests := []struct {
 		name    string
 		request dto.CreateCategoryRequest

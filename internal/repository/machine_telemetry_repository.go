@@ -88,15 +88,14 @@ func mapMachineTelemetryError(operation string, err error) error {
 	return fmt.Errorf("%s: %w", operation, err)
 }
 
-// FindVariableConfig returns the variables machine reads, with its overrides applied. Per
-// variable the address is the one for the machine's controller version before the one for all
-// versions, then the cheapest source; only sources in sources (what the collector can read)
-// are used. A plc address may come from another engine when the machine's engine has none (PLC
-// defaults exist for Siemens only), ranked as MachinePlcVariableRepository's plcDefaultOrder, so
-// the PLC node IDs page shows the default used here. A variable without a usable address comes back with an empty source and address,
-// so the collector can report it instead of dropping it silently. The machine's own address
-// (e.g. a PLC node id from the PLC node IDs screen) counts only in a source in sources too, so a
-// machine the PLC reader does not read gets no plc address (no config_error on every reload).
+// FindVariableConfig returns the variables machine reads, with its overrides applied. Only
+// sources in sources (what the collector can read) are used, for the default address and the
+// machine's own alike, so a machine the PLC reader does not read gets no plc address (no
+// config_error on every reload). Per variable the default is the machine's controller version
+// before all versions, then snapshot before nc before plc. A plc address may come from another
+// engine (PLC defaults exist for Siemens only), ranked as plcDefaultOrder so the PLC node IDs page
+// shows the default used here. A variable without a usable address comes back with an empty
+// source and address, so the collector can report it instead of dropping it silently.
 func (telemetryRepository *MachineTelemetryRepository) FindVariableConfig(ctx context.Context, machine model.MonitoredMachine, sources []string) ([]model.VariableConfig, error) {
 	query := `SELECT v.id, v.code, v.data_type, v.store_mode,
 			COALESCE(mv.deadband, v.deadband) AS deadband,

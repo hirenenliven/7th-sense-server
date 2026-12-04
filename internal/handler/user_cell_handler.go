@@ -9,8 +9,8 @@ import (
 )
 
 // UserCellHandler handles HTTP requests for the user's cells (/user-cell).
-// Every request acts for the current user (middleware.Authenticate); an admin may act
-// for another user with ?userId=<id> (see targetUserID).
+// Every request works on the current user's company rows; the superadmin may name
+// another user with ?userId=<id> (see targetUserID).
 type UserCellHandler struct {
 	service *service.UserCellService
 }

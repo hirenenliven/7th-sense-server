@@ -145,7 +145,6 @@ type retryWaits struct {
 	max     time.Duration
 }
 
-// next returns the next wait.
 func (waits *retryWaits) next() time.Duration {
 	if waits.current == 0 {
 		waits.current = firstRetryWait

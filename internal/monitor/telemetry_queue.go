@@ -23,9 +23,8 @@ const (
 
 // TelemetryQueue hands the collectors' high-volume rows (machine_telementry,
 // machine_variable_values) to RabbitMQ (ADR 0024) and runs the writers that store them in
-// batches. Both the CNC and the PLC workers use it; a nil
-// TelemetryQueue means RABBITMQ_ENABLED=false, and the workers write directly as before. Modes,
-// events, cycles and statuses never go through it.
+// batches. Both the CNC and the PLC workers use it; nil means RABBITMQ_ENABLED=false (direct
+// writes). Modes, events, cycles and statuses never go through it.
 type TelemetryQueue struct {
 	settings    config.RabbitMQConfig
 	logs        config.CNCLogSettings
@@ -174,7 +173,6 @@ func (telemetryQueue *TelemetryQueue) writeRows(ctx context.Context, telemetry [
 	return telemetryQueue.service.WriteTelemetryBatch(ctx, telemetry, live)
 }
 
-// logStatsEveryMinute logs the statistics once a minute until ctx ends.
 func (telemetryQueue *TelemetryQueue) logStatsEveryMinute(ctx context.Context) {
 	ticker := time.NewTicker(queueStatsInterval)
 	defer ticker.Stop()
@@ -247,7 +245,6 @@ type writerCounts struct {
 	deadLetters int64
 }
 
-// addBatch counts one stored batch.
 func (stats *writerStats) addBatch(messages, rows int, took time.Duration) {
 	stats.mu.Lock()
 	defer stats.mu.Unlock()
@@ -264,7 +261,6 @@ func (stats *writerStats) addWriteError() {
 	stats.counts.writeErrors++
 }
 
-// addDeadLetter counts a message sent to the dead-letter queue.
 func (stats *writerStats) addDeadLetter() {
 	stats.mu.Lock()
 	defer stats.mu.Unlock()

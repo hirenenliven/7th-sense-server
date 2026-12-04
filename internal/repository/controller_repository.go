@@ -138,7 +138,7 @@ func (controllerRepository *ControllerRepository) HasModels(ctx context.Context,
 	return controllerRepository.exists(ctx, "check controller models", query, id)
 }
 
-// HasMachines reports whether active machines use the controller id.
+// HasMachines reports whether machines that are not deleted use the controller id.
 func (controllerRepository *ControllerRepository) HasMachines(ctx context.Context, id int64) (bool, error) {
 	query := `SELECT EXISTS (
 			SELECT 1 FROM machines WHERE controller_id = $1 AND is_deleted = false

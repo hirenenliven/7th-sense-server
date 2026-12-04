@@ -39,8 +39,7 @@ func (roleService *RoleService) GetByID(ctx context.Context, id int64) (model.Ro
 	return role, toRoleResponseError(err)
 }
 
-// toRoleResponseError maps repository errors to role responses. Other errors
-// pass through and are sent as ServerError.
+// toRoleResponseError maps repository errors to role responses; other errors become a 500.
 func toRoleResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

@@ -113,8 +113,7 @@ func operatorTaskFromFields(id int64, fields dto.OperatorTaskFields) model.Opera
 	return model.OperatorTask{ID: id, UserID: fields.UserID, ModelID: fields.ModelID, MaintenanceTaskID: fields.MaintenanceTaskID}
 }
 
-// toOperatorTaskResponseError maps repository errors to operator task responses. Other errors
-// pass through and are sent as ServerError.
+// toOperatorTaskResponseError maps repository errors to operator task responses; other errors become a 500.
 func toOperatorTaskResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

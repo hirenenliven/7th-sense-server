@@ -38,8 +38,8 @@ const (
 	EventCycleClosed = "cycle_closed"
 )
 
-// Readers that report a machine's codes (SetMachineCodes): the CNC DLL worker and the OPC UA PLC
-// worker read different variables of the same machine.
+// Readers that report a machine's codes (SetMachineCodes): the CNC worker (DLL snapshot) and the
+// PLC worker (DLL bit watch) read different variables of the same machine.
 const (
 	ReaderCNC = "cnc"
 	ReaderPLC = "plc"

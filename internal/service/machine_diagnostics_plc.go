@@ -92,7 +92,7 @@ func plcVerdict(section dto.DiagnosticPLC, reported bool, variableCount, refused
 		return dto.DiagnosticFailed, "Cannot read the PLC: " + section.LastError, plcErrorHint(section.LastError, section.SecurityMode)
 	case refused > 0:
 		return dto.DiagnosticWarning, fmt.Sprintf("Connected; the controller refused %d of %d node IDs.", refused, variableCount),
-			"Check the refused node IDs on the PLC node IDs page (BadNodeIdUnknown: the node does not exist on this controller)."
+			"Check the refused node IDs on the PLC node IDs page (node not found: the node does not exist on this controller, e.g. /PLC/ vs /Plc/)."
 	case section.LastChangeAt == nil:
 		return dto.DiagnosticOK, fmt.Sprintf("Connected and subscribed to %d node IDs; no value yet.", variableCount),
 			"Values arrive when the controller publishes them."
@@ -104,6 +104,9 @@ func plcVerdict(section dto.DiagnosticPLC, reported bool, variableCount, refused
 func plcErrorHint(lastError, securityMode string) string {
 	text := strings.ToLower(lastError)
 	switch {
+	case strings.Contains(text, "cnc collector has not connected") || strings.Contains(text, "cnc connection closed") ||
+		strings.Contains(text, "cnc connection is open") || strings.Contains(text, "does not reach the controller"):
+		return "PLC variables are read on the machine's CNC connection: see the collector and controller checks (Live IP, Port, login, controller on)."
 	case strings.Contains(text, "baduseraccessdenied") || strings.Contains(text, "badidentitytoken"):
 		return "The controller refused the login: check Username and Password on the machine form."
 	case strings.Contains(text, "certificate") || strings.Contains(text, "badsecuritychecksfailed") || strings.Contains(text, "badrequestnotallowed"):

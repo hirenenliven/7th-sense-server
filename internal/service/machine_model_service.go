@@ -94,8 +94,7 @@ func (machineModelService *MachineModelService) checkController(ctx context.Cont
 	return nil
 }
 
-// toMachineModelResponseError maps repository errors to model responses. Other errors
-// pass through and are sent as ServerError.
+// toMachineModelResponseError maps repository errors to model responses; other errors become a 500.
 func toMachineModelResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

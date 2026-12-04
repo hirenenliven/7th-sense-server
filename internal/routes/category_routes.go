@@ -6,7 +6,7 @@ import (
 	"7th-sense-server/internal/handler"
 )
 
-// Everyone logged in can read; only admins can change.
+// Everyone logged in can read; only the superadmin can change.
 func registerCategoryRoutes(router *http.ServeMux, prefix string, categoryHandler *handler.CategoryHandler) {
 	router.HandleFunc("GET "+prefix+"/categories", categoryHandler.GetAll)
 	router.HandleFunc("GET "+prefix+"/categories/{id}", categoryHandler.GetByID)

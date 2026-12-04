@@ -45,8 +45,7 @@ import (
 	"7th-sense-server/internal/model"
 )
 
-// cncBitValue is the DLL's CncBitValue (pack 8, 144 bytes). The caller fills DataType / Num / Bit
-// (Fanuc) or NodePath / Bit (Siemens); the DLL fills Value and Status (0 = read).
+// cncBitValue is the DLL's CncBitValue (pack 8, 144 bytes); the DLL fills Value and Status (0 = read).
 type cncBitValue struct {
 	DataType int16 // Fanuc PMC area: index in pmcLetters
 	Num      uint16
@@ -60,8 +59,7 @@ type cncBitValue struct {
 
 const cncBitValueSize = 144
 
-// pmcLetters are the Fanuc PMC areas the DLL reads, by DataType: 0 G, 1 F, 2 Y, 3 X, 4 A, 5 R,
-// 6 T, 7 K, 8 C, 9 D. They have the same numbers as the server's ParsePMCBitAddress.
+// pmcLetters are the Fanuc PMC areas by DataType, numbered as cnc.ParsePMCAddress.
 const pmcLetters = "GFYXARTKCD"
 
 // fanucFeedOverrideByte is G12, which holds the feed override inverted: percent = 255 - value.
@@ -74,8 +72,7 @@ var fanucConnectHints = map[int16]string{
 	-17: "EW_PROTOCOL: FOCAS handles full or stuck, close other FOCAS clients or reboot the CNC",
 }
 
-// snapshotHead is the start of the DLL's CncMasterSnapshot: only the connection state is read,
-// the snapshot itself is not what this tests.
+// snapshotHead is the start of CncMasterSnapshot; only the connection state is read.
 type snapshotHead struct {
 	IsConnected  int16
 	ResultStatus int16
@@ -100,23 +97,16 @@ type nodeList []string
 func (nodes *nodeList) String() string        { return strings.Join(*nodes, " ") }
 func (nodes *nodeList) Set(text string) error { *nodes = append(*nodes, text); return nil }
 
-// bitItem turns one PLC variable, written the way the server stores it (machine_variables.address),
-// into the item CNCSetBitWatch takes.
+// bitItem turns an address as machine_variables stores it into a CNCSetBitWatch item.
 func bitItem(engine int, address string) (cncBitValue, error) {
 	var item cncBitValue
 	switch engine {
 	case model.EngineFanuc:
-		bit := int16(-1)
-		parsed, ok := cnc.ParsePMCBitAddress(address)
-		if ok {
-			bit = int16(parsed.Bit)
-		} else if parsed, ok = cnc.ParsePMCBitAddress(address + ".0"); !ok { // whole byte, e.g. G12
-			return item, fmt.Errorf("%q: not a Fanuc PMC address (F0.7 or G12)", address)
+		parsed, ok := cnc.ParsePMCAddress(address)
+		if !ok {
+			return item, fmt.Errorf("%q: not a Fanuc PMC address the DLL reads (areas %s up to byte 65535, e.g. F0.7 or G12)", address, pmcLetters)
 		}
-		if parsed.Type >= len(pmcLetters) || parsed.Address > 65535 {
-			return item, fmt.Errorf("%q: the DLL reads PMC areas %s with addresses up to 65535", address, pmcLetters)
-		}
-		item.DataType, item.Num, item.Bit = int16(parsed.Type), uint16(parsed.Address), bit
+		item.DataType, item.Num, item.Bit = int16(parsed.Type), uint16(parsed.Address), int16(parsed.Bit)
 	case model.EngineSiemens:
 		item.Bit = -1
 		node := address

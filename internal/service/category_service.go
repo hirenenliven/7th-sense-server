@@ -53,8 +53,7 @@ func (categoryService *CategoryService) Delete(ctx context.Context, id int64) er
 	return toCategoryResponseError(categoryService.categoryRepository.Delete(ctx, id))
 }
 
-// toCategoryResponseError maps repository errors to category responses. Other errors
-// pass through and are sent as ServerError.
+// toCategoryResponseError maps repository errors to category responses; other errors become a 500.
 func toCategoryResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

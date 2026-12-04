@@ -68,11 +68,11 @@ func (healthRepository *MachineHealthRepository) FindAxisRows(ctx context.Contex
 
 // FindAxisBuckets cuts from–to into buckets of bucketSeconds (starting at from) and returns, per
 // variable and bucket with rows, the last value, the lowest and highest value and the row count,
-// ordered by variable and time. Uses the (machine_id, variable_id, recorded_at) index (migration 038).
+// ordered by variable and time. Uses the unique (machine_id, variable_id, recorded_at) index (migration 039).
 func (healthRepository *MachineHealthRepository) FindAxisBuckets(ctx context.Context, machineID int64, variableIDs []int64, from, to time.Time, bucketSeconds int64) ([]model.AxisBucket, error) {
 	// The last value comes from the bucket's newest timestamp, looked up by index afterwards:
 	// TimescaleDB last(value, recorded_at) gave the same result about 3.5x slower over 30 days
-	// of a machine (3 million rows)
+	// of a machine (3 million rows).
 	query := `WITH buckets AS (
 			SELECT variable_id,
 				time_bucket(make_interval(secs => $5), recorded_at, $3::timestamptz) AS bucket_at,

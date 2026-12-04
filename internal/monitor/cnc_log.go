@@ -28,7 +28,7 @@ import (
 //	CNC_LOG_DOWNTIME=true      logTypeDowntime: the Downtime inputs (machine type, alarm, E-stop,
 //	                          program status) and whether the machine is Downtime, whenever one changes
 //	CNC_LOG_CYCLES=true        logTypeCycle: each cycle opened, closed or restored (machine_cycle.go)
-//	CNC_LOG_PLC=true           logTypePLC: the OPC UA PLC reader (plc_collector.go, plc_worker.go)
+//	CNC_LOG_PLC=true           logTypePLC: the PLC reader on the DLL bit watch (plc_collector.go, plc_worker.go)
 //	(always)                   logTypeQueue: the telemetry queue (telemetry_queue.go, telemetry_writer.go)
 //
 // Every error is written, whatever the switches say.
@@ -333,7 +333,6 @@ func newValueChangeLog(enabled bool) *valueChangeLog {
 	return &valueChangeLog{enabled: enabled}
 }
 
-// add records that variable changed from previous to value.
 func (changeLog *valueChangeLog) add(variable model.VariableConfig, previous *float64, value float64) {
 	if !changeLog.enabled {
 		return

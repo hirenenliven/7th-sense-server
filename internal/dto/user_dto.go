@@ -260,7 +260,6 @@ func (details *CustomerDetails) validate() error {
 		return response.NewError(http.StatusBadRequest, "Please enter valid day start time")
 	}
 
-	// Filters
 	filters, err := normalizeFilters(details.Filters)
 	if err != nil {
 		return err

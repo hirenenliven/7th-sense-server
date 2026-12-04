@@ -38,9 +38,8 @@ func (userCountryService *UserCountryService) Create(ctx context.Context, userID
 	return created, toUserCountryResponseError(err)
 }
 
-// Delete soft-deletes the country. A country that still has states is kept:
-// its states must be deleted first.
-// Machines saved at it, or a user's machine filter that names it, keep it too.
+// Delete soft-deletes the country. A country that still has states, machines saved at it or a
+// user's machine filter that names it is kept.
 func (userCountryService *UserCountryService) Delete(ctx context.Context, userID, id int64) error {
 	hasStates, err := userCountryService.userCountryRepository.HasStates(ctx, userID, id)
 	if err != nil {
@@ -66,8 +65,7 @@ func (userCountryService *UserCountryService) Delete(ctx context.Context, userID
 	return toUserCountryResponseError(userCountryService.userCountryRepository.Delete(ctx, userID, id))
 }
 
-// toUserCountryResponseError maps repository errors to country responses. Other errors
-// pass through and are sent as ServerError.
+// toUserCountryResponseError maps repository errors to country responses; other errors become a 500.
 func toUserCountryResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

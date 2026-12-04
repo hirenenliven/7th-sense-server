@@ -39,8 +39,7 @@ func (companyProfileService *CompanyProfileService) Delete(ctx context.Context, 
 	return toCompanyProfileResponseError(companyProfileService.companyProfileRepository.Delete(ctx, userID))
 }
 
-// toCompanyProfileResponseError maps repository errors to profile responses. Other errors
-// pass through and are sent as ServerError.
+// toCompanyProfileResponseError maps repository errors to profile responses; other errors become a 500.
 func toCompanyProfileResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

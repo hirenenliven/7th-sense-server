@@ -128,7 +128,7 @@ func (machineModelRepository *MachineModelRepository) Delete(ctx context.Context
 	return nil
 }
 
-// HasMachines reports whether active machines use the model id.
+// HasMachines reports whether machines that are not deleted use the model id.
 func (machineModelRepository *MachineModelRepository) HasMachines(ctx context.Context, id int64) (bool, error) {
 	query := `SELECT EXISTS (
 			SELECT 1 FROM machines WHERE model_id = $1 AND is_deleted = false

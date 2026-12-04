@@ -69,8 +69,7 @@ func (accuracyService *MachineAccuracyService) checkExists(ctx context.Context, 
 	return err
 }
 
-// toMachineAccuracyResponseError maps repository errors to machine accuracy responses. Other
-// errors pass through and are sent as ServerError.
+// toMachineAccuracyResponseError maps repository errors to machine accuracy responses; other errors become a 500.
 func toMachineAccuracyResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

@@ -98,8 +98,7 @@ func (userLocationService *UserLocationService) checkBranch(ctx context.Context,
 	return err
 }
 
-// toUserLocationResponseError maps repository errors to location responses. Other errors
-// pass through and are sent as ServerError.
+// toUserLocationResponseError maps repository errors to location responses; other errors become a 500.
 func toUserLocationResponseError(err error) error {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):
